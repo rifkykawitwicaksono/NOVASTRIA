@@ -177,6 +177,7 @@ function renderStoreActivity(){
 function productPlatform(name){
   const n=String(name||"").toLowerCase();
   const detailPlatform=String(productDetails[name]?.platform||"").trim().toLowerCase();
+  if(detailPlatform==="pc/laptop"||detailPlatform==="pc"||detailPlatform==="laptop")return "PC/Laptop";
   if(detailPlatform.includes("root")&&detailPlatform.includes("android")&&detailPlatform.includes("ios"))return "Root Android & iOS";
   if(detailPlatform.includes("root")&&detailPlatform.includes("ios"))return "Root iOS";
   if(detailPlatform.includes("root"))return "Root Android"; // nilai lama "Root" diperlakukan sebagai Root Android.
@@ -186,6 +187,7 @@ function productPlatform(name){
   if(/\broot\b|rooted|root access/.test(n))return "Root Android";
   if(n.includes("ios")&&n.includes("android"))return "Android & iOS";
   if(n.includes("ios")||n.includes("gbox")||n.includes("esign")||n==="migul")return "iOS";
+  if(n.includes("point blank"))return "PC/Laptop";
   return "Android";
 }
 
@@ -348,7 +350,7 @@ function renderRecommendedProducts(){
 
 function productPlatformRank(name){
   const platform=productPlatform(name);
-  return ({"Android":0,"iOS":1,"Android & iOS":2,"Root Android":3,"Root iOS":4,"Root Android & iOS":5})[platform]??6;
+  return ({"Android":0,"iOS":1,"Android & iOS":2,"Root Android":3,"Root iOS":4,"Root Android & iOS":5,"PC/Laptop":6})[platform]??7;
 }
 function compareProductGroups(a,b){
   return productPlatformRank(a)-productPlatformRank(b)||String(a).localeCompare(String(b),"id",{numeric:true,sensitivity:"base"});
