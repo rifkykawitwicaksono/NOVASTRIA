@@ -232,3 +232,15 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 @media(min-width:801px){#productGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}#productGrid .product-card{min-width:0;padding:14px 12px}#productGrid .product-card h3{font-size:14px;overflow-wrap:anywhere}#productGrid .product-visual{gap:8px}#productGrid .product-visual-copy strong{font-size:10px}#productGrid .variant-picker-label{font-size:10px}#productGrid .variant-picker{min-width:0;width:100%;font-size:11px}#productGrid .price-value{font-size:16px}#productGrid .product-card .btn{padding:11px 8px;font-size:11px}}
 @media(max-width:800px){#productGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#productGrid{grid-template-columns:1fr}}
+
+/* Filter game dan perangkat katalog */
+.catalog-filter-stack{display:grid;gap:10px;margin:18px 0 20px}
+.all-products-row{display:grid;grid-template-columns:1fr}
+.game-filter-grid,.platform-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#categoryTabs.platform-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.platform-filter-grid[hidden]{display:none}
+.catalog-filter-stack .category-tab{min-width:0;white-space:normal;line-height:1.35;text-align:center}
+.all-products-row .category-tab{width:100%;font-weight:800;letter-spacing:.7px}
+.game-filter-grid .category-tab{min-height:44px;font-weight:800;letter-spacing:.45px}
+.platform-filter-grid .category-tab{font-size:11px;padding:11px 8px}
+@media(max-width:520px){.catalog-filter-stack{gap:8px}.game-filter-grid,.platform-filter-grid{gap:7px}#categoryTabs.platform-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-filter-grid .category-tab{min-height:42px;padding:10px 6px;font-size:10px}.platform-filter-grid .category-tab{padding:10px 5px;font-size:9px}}
