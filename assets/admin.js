@@ -424,7 +424,8 @@ async function saveProduct(e){
     if(recommendationUpdate.error)throw recommendationUpdate.error;
     const rawUrl=$("detailFileUrl").value.trim();let fileUrl=null;
     if(rawUrl){try{const u=new URL(rawUrl);if(!["https:","http:"].includes(u.protocol))throw new Error();fileUrl=u.href;}catch{throw new Error("URL file harus menggunakan http atau https.");}}
-    await rpc("admin_save_product_details",{p_product:productName,p_platform:$("detailPlatform").value.trim(),p_operational_status:$("detailOperationalStatus").value,p_file_url:fileUrl,p_description:$("detailDescription").value.trim(),p_instructions:$("detailInstructions").value.trim(),p_requirements:$("detailRequirements").value.trim(),p_warranty:$("detailWarranty").value.trim(),p_additional_info:$("detailAdditional").value.trim()});\n    const gameUpdate=await db.from("store_product_details").update({game:$("detailGame").value}).eq("product",productName);if(gameUpdate.error)throw gameUpdate.error;
+    await rpc("admin_save_product_details",{p_product:productName,p_platform:$("detailPlatform").value.trim(),p_operational_status:$("detailOperationalStatus").value,p_file_url:fileUrl,p_description:$("detailDescription").value.trim(),p_instructions:$("detailInstructions").value.trim(),p_requirements:$("detailRequirements").value.trim(),p_warranty:$("detailWarranty").value.trim(),p_additional_info:$("detailAdditional").value.trim()});
+    const gameUpdate=await db.from("store_product_details").update({game:$("detailGame").value}).eq("product",productName);if(gameUpdate.error)throw gameUpdate.error;
     resetProductForm();await loadAll();showTab("products");notice("Produk dan konten detail berhasil disimpan.","success");
   }
   catch(err){notice("Gagal menyimpan produk/konten detail: "+err.message,"error");}
