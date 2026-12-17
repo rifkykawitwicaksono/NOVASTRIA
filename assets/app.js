@@ -91,7 +91,29 @@ async function init(){
     $("productGrid").innerHTML='<div class="empty">Katalog belum bisa dimuat. Periksa koneksi dan sumber katalog.</div>';
   }
   $("searchInput").addEventListener("input",renderProducts);
-  document.querySelector(".catalog-filter-stack").addEventListener("click",event=>{const button=event.target.closest("[data-game]");if(!button)return;activeGame=button.dataset.game;const isPointBlank=activeGame.toLowerCase()==="point blank";activeCategory=isPointBlank?"PC/Laptop":"all";document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x===button));$("categoryTabs").hidden=activeGame==="all";document.querySelectorAll("[data-category]").forEach(x=>{const isPc=x.dataset.category==="PC/Laptop";x.hidden=isPc?!isPointBlank:isPointBlank;x.classList.toggle("active",isPointBlank&&isPc);});renderProducts();});$("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===button));renderProducts();});
+  document.querySelector(".catalog-filter-stack").addEventListener("click",event=>{
+    const back=event.target.closest("[data-game-back]");
+    if(back){
+      activeGame="all";activeCategory="all";populateCategories();
+      $("categoryTabs").hidden=true;
+      document.querySelectorAll("[data-category]").forEach(x=>{x.hidden=false;x.classList.remove("active");});
+      renderProducts();return;
+    }
+    const button=event.target.closest("[data-game]");
+    if(!button)return;
+    activeGame=button.dataset.game;
+    const isPointBlank=activeGame.toLowerCase()==="point blank";
+    activeCategory=isPointBlank?"PC/Laptop":"all";
+    populateCategories();
+    $("categoryTabs").hidden=activeGame==="all";
+    document.querySelectorAll("[data-category]").forEach(x=>{
+      const isPc=x.dataset.category==="PC/Laptop";
+      x.hidden=isPc?!isPointBlank:isPointBlank;
+      x.classList.toggle("active",isPointBlank&&isPc);
+    });
+    renderProducts();
+  });
+  $("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===button));renderProducts();});
   $("openAccount").addEventListener("click",openAccount);
   $("manageAccount").addEventListener("click",openAccount);
   $("closeAccount").addEventListener("click",()=>$("accountDialog").close());
@@ -241,7 +263,20 @@ function productDescription(name){
 
 function populateCategories(){
   const gameGrid=$("gameFilterGrid");
-  if(gameGrid){const names=storeGames.map(g=>g.name);gameGrid.innerHTML=storeGames.map(g=>'<button class="category-tab" data-game="'+esc(g.name)+'" type="button">'+esc(g.name.toLocaleUpperCase("id-ID"))+'</button>').join("");if(activeGame!=="all"&&!names.includes(activeGame))activeGame="all";document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x.dataset.game===activeGame));}
+  const allGamesRow=$("gameTabs");
+  const selectedGame=storeGames.find(g=>g.name===activeGame);
+  if(gameGrid){
+    const names=storeGames.map(g=>g.name);
+    if(activeGame!=="all"&&!names.includes(activeGame))activeGame="all";
+    const current=storeGames.find(g=>g.name===activeGame);
+    if(activeGame!=="all"&&current){
+      gameGrid.innerHTML='<button class="category-tab game-back-button" data-game-back type="button">← Semua Game</button><span class="selected-game-label">'+esc(current.name.toLocaleUpperCase("id-ID"))+'</span>';
+    }else{
+      gameGrid.innerHTML=storeGames.map(g=>'<button class="category-tab" data-game="'+esc(g.name)+'" type="button">'+esc(g.name.toLocaleUpperCase("id-ID"))+'</button>').join("");
+    }
+    if(allGamesRow)allGamesRow.hidden=activeGame!=="all";
+    document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x.dataset.game===activeGame));
+  }
   const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS"];
   const counts=Object.fromEntries(labels.map(label=>[label,0]));
   const groups=new Map();
