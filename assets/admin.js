@@ -302,11 +302,12 @@ function renderProducts(){
     const operational=productOperationalStatuses.get(p.product)||"unknown";
     const isMaintenance=operational==="offline";
     const operationalBadge=isMaintenance?'<span class="admin-badge pending">Maintenance</span>':operational==="online"?'<span class="admin-badge active">Normal</span>':'<span class="admin-badge">Belum diatur</span>';
-    return '<tr><td data-product-col="product" class="admin-product-name"><strong>'+esc(p.product)+'</strong><small>'+esc(p.variant)+'</small></td><td data-product-col="platform"><span class="admin-platform-tag">'+esc(productPlatformLabel(p))+'</span></td><td data-product-col="public" class="admin-price-cell">'+priceLabel(p.public_price)+'</td><td data-product-col="reseller" class="admin-price-cell">'+priceLabel(p.reseller_price)+'</td><td data-product-col="supplier" class="admin-price-cell">'+priceLabel(p.supplier_price)+'</td><td data-product-col="stock">'+badge(p.in_stock?"active":"inactive")+'</td><td data-product-col="recommended">'+(p.is_recommended?'<span class="admin-badge verified">Rekomendasi</span>':'<span class="admin-muted">—</span>')+'</td><td data-product-col="operational">'+operationalBadge+'</td><td data-product-col="visibility">'+badge(p.is_active?"active":"inactive")+'</td><td data-product-col="actions"><div class="admin-actions"><button data-edit="'+esc(p.id)+'">Edit</button><button data-maintenance="'+esc(p.id)+'">'+(isMaintenance?"Aktifkan kembali":"Maintenance")+'</button><button data-archive-product="'+esc(p.product)+'" class="admin-danger">'+(p.is_active?"Arsipkan produk":"Pulihkan produk")+'</button></div></td></tr>';
+    return '<tr><td data-product-col="product" class="admin-product-name"><strong>'+esc(p.product)+'</strong><small>'+esc(p.variant)+'</small></td><td data-product-col="platform"><span class="admin-platform-tag">'+esc(productPlatformLabel(p))+'</span></td><td data-product-col="public" class="admin-price-cell">'+priceLabel(p.public_price)+'</td><td data-product-col="reseller" class="admin-price-cell">'+priceLabel(p.reseller_price)+'</td><td data-product-col="supplier" class="admin-price-cell">'+priceLabel(p.supplier_price)+'</td><td data-product-col="stock">'+badge(p.in_stock?"active":"inactive")+'</td><td data-product-col="recommended">'+(p.is_recommended?'<span class="admin-badge verified">Rekomendasi</span>':'<span class="admin-muted">—</span>')+'</td><td data-product-col="operational">'+operationalBadge+'</td><td data-product-col="visibility">'+badge(p.is_active?"active":"inactive")+'</td><td data-product-col="actions"><div class="admin-actions"><button data-edit="'+esc(p.id)+'">Edit</button><button data-maintenance="'+esc(p.id)+'">'+(isMaintenance?"Aktifkan kembali":"Maintenance")+'</button><button data-archive-product="'+esc(p.product)+'" class="admin-danger">'+(p.is_active?"Arsipkan produk":"Pulihkan produk")+'</button><button data-delete-product="'+esc(p.product)+'" class="admin-danger">Hapus permanen</button></div></td></tr>';
   }).join(""):'<tr><td colspan="10" class="admin-empty">Produk tidak ditemukan pada filter ini.</td></tr>';
   $("productsBody").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
   $("productsBody").querySelectorAll("[data-maintenance]").forEach(b=>b.addEventListener("click",()=>toggleProductMaintenance(b.dataset.maintenance)));
   $("productsBody").querySelectorAll("[data-archive-product]").forEach(b=>b.addEventListener("click",()=>archiveProduct(b.dataset.archiveProduct)));
+  $("productsBody").querySelectorAll("[data-delete-product]").forEach(b=>b.addEventListener("click",()=>deleteProductPermanently(b.dataset.deleteProduct)));
   applyProductColumnSettings();
 }
 async function archiveProduct(productName){
@@ -324,6 +325,31 @@ async function archiveProduct(productName){
     showTab("products");
     notice("Produk "+productName+" berhasil "+(nextActive?"dipulihkan ke":"diarsipkan dari")+" katalog. Riwayat transaksi tidak dihapus.","success");
   }catch(e){notice("Gagal mengubah arsip produk: "+e.message,"error");}
+}
+
+async function deleteProductPermanently(productName){
+  const variants=products.filter(p=>p.product===productName);
+  if(!variants.length)return;
+  const typed=prompt(
+    "PENGHAPUSAN PERMANEN\n\nProduk: "+productName+
+    "\nJumlah varian: "+variants.length+
+    "\n\nYang dihapus: seluruh varian, harga, deskripsi, platform, status, URL file, instruksi, persyaratan, garansi, dan informasi tambahan.\n\nRiwayat pesanan/transaksi lama tetap disimpan.\n\nKetik nama produk persis seperti ini untuk melanjutkan:\n"+productName
+  );
+  if(typed===null)return;
+  if(typed.trim()!==productName){
+    notice("Nama produk tidak cocok. Penghapusan dibatalkan.","error");
+    return;
+  }
+  if(!confirm("Konfirmasi terakhir: hapus permanen "+productName+" beserta "+variants.length+" variannya? Tindakan ini tidak dapat dibatalkan."))return;
+  try{
+    const result=await rpc("admin_delete_store_product",{p_product:productName});
+    await loadAll();
+    resetProductForm();
+    showTab("products");
+    notice("Produk "+productName+" berhasil dihapus permanen. "+(result?.deleted_variants??variants.length)+" varian dan konten detail dihapus; riwayat transaksi lama tetap tersimpan.","success");
+  }catch(e){
+    notice("Gagal menghapus produk: "+e.message,"error");
+  }
 }
 
 async function loadProductDetailsIntoForm(productName){
