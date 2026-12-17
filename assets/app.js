@@ -286,15 +286,24 @@ function populateCategories(){
   const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS","PC/Laptop"];
   const counts=Object.fromEntries(labels.map(label=>[label,0]));
   const groups=new Map();
-  catalog.forEach(p=>{if(!groups.has(p.product))groups.set(p.product,[]);groups.get(p.product).push(p);});
-  for(const [name,items] of groups){const platform=productPlatform(name);counts[platform]=(counts[platform]||0)+items.length;}
+  catalog.forEach(p=>{
+    if(p.isRecommendationCopy)return;
+    if(activeGame!=="all"&&productGame(p.product)!==activeGame)return;
+    if(!groups.has(p.product))groups.set(p.product,[]);
+    groups.get(p.product).push(p);
+  });
+  for(const [name,items] of groups){
+    const platform=productPlatform(name);
+    counts[platform]=(counts[platform]||0)+items.length;
+  }
   const displayName=label=>label==="Root Android"?"Android Root":label==="Root iOS"?"iOS Bypass":label==="Root Android & iOS"?"Root Android & iOS Bypass":label==="PC/Laptop"?"PC / Laptop":label;
   if(activeGame!=="all"&&gameGrid){
     if(activeCategory!=="all"){
       const chosen=displayName(activeCategory);
       $("categoryTabs").innerHTML='<button class="category-tab platform-back-button" data-category-back type="button">← Semua Perangkat</button><span class="selected-platform-label">'+esc(chosen.toLocaleUpperCase("id-ID"))+'</span>';
     }else{
-      $("categoryTabs").innerHTML=labels.filter(label=>activeGame!=="Point Blank"||label==="PC/Laptop").map(label=>'<button class="category-tab" data-category="'+esc(label)+'" type="button">'+esc(displayName(label))+' · '+counts[label]+'</button>').join("");
+      const availableLabels=labels.filter(label=>counts[label]>0&&(activeGame!=="Point Blank"||label==="PC/Laptop"));
+      $("categoryTabs").innerHTML=availableLabels.map(label=>'<button class="category-tab" data-category="'+esc(label)+'" type="button">'+esc(displayName(label))+' · '+counts[label]+'</button>').join("");
     }
   }
 }
