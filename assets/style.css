@@ -244,3 +244,6 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 .game-filter-grid .category-tab{min-height:44px;font-weight:800;letter-spacing:.45px}
 .platform-filter-grid .category-tab{font-size:11px;padding:11px 8px}
 @media(max-width:520px){.catalog-filter-stack{gap:8px}.game-filter-grid,.platform-filter-grid{gap:7px}#categoryTabs.platform-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-filter-grid .category-tab{min-height:42px;padding:10px 6px;font-size:10px}.platform-filter-grid .category-tab{padding:10px 5px;font-size:9px}}
+
+/* Tombol produk maintenance tidak dapat ditekan */
+.product-card button:disabled,.product-banner-order:disabled{opacity:.62;cursor:not-allowed;filter:saturate(.65);transform:none}
