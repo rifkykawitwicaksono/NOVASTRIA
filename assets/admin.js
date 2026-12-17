@@ -6,7 +6,7 @@ const priceLabel=n=>n===null||n===undefined?"Belum ditetapkan":money(n);
 const date=v=>v?new Date(v).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"-";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[];
+let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[];
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
 async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
@@ -75,10 +75,10 @@ async function loadAll(){
     products=storeRows||[];
   }catch(productError){errors.push("produk: "+productError.message);}
   try{
-    const {data:detailRows,error:detailError}=await db.from("store_product_details").select("product,platform,game");
+    const {data:detailRows,error:detailError}=await db.from("store_product_details").select("product,platform,game,operational_status");
     if(detailError)throw detailError;
-    productDetails=new Map((detailRows||[]).map(d=>[d.product,d.platform||""]));productGames=new Map((detailRows||[]).map(d=>[d.product,d.game||"Free Fire"]));
-  }catch(detailError){productDetails=new Map();productGames=new Map();errors.push("platform produk: "+detailError.message);}
+    productDetails=new Map((detailRows||[]).map(d=>[d.product,d.platform||""]));productOperationalStatuses=new Map((detailRows||[]).map(d=>[d.product,d.operational_status||"unknown"]));productGames=new Map((detailRows||[]).map(d=>[d.product,d.game||"Free Fire"]));
+  }catch(detailError){productDetails=new Map();productOperationalStatuses=new Map();productGames=new Map();errors.push("platform/status produk: "+detailError.message);}
   try{await loadAnnouncements();}catch(e){errors.push("pengumuman: "+e.message);}
   renderAll();
   if(errors.length)notice("Sebagian modul gagal dimuat: "+errors.join(" | "), "error");
@@ -279,10 +279,17 @@ function renderProducts(){
     const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS","PC/Laptop"];
     summary.textContent=products.length+" varian produk · "+labels.map(label=>label+": "+products.filter(p=>productPlatformLabel(p)===label).length).join(" · ");
   }
-  $("productsBody").innerHTML=list.length?list.map(p=>'<tr><td class="admin-product-name"><strong>'+esc(p.product)+'</strong><small>'+esc(p.variant)+'</small></td><td><span class="admin-platform-tag">'+esc(productPlatformLabel(p))+'</span></td><td class="admin-price-cell">'+priceLabel(p.public_price)+'</td><td class="admin-price-cell">'+priceLabel(p.reseller_price)+'</td><td>'+badge(p.in_stock?"active":"inactive")+'</td><td>'+(p.is_recommended?'<span class="admin-badge verified">Rekomendasi</span>':'<span class="admin-muted">—</span>')+'</td><td>'+badge(p.is_active?"active":"inactive")+'</td><td><div class="admin-actions"><button data-edit="'+esc(p.id)+'">Edit</button><button class="admin-danger" data-archive="'+esc(p.id)+'">'+(p.is_active?"Sembunyikan":"Aktifkan")+'</button></div></td></tr>').join(""):'<tr><td colspan="8" class="admin-empty">Produk tidak ditemukan pada filter ini.</td></tr>';
+  $("productsBody").innerHTML=list.length?list.map(p=>{
+    const operational=productOperationalStatuses.get(p.product)||"unknown";
+    const isMaintenance=operational==="offline";
+    const operationalBadge=isMaintenance?'<span class="admin-badge pending">Maintenance</span>':operational==="online"?'<span class="admin-badge active">Normal</span>':'<span class="admin-badge">Belum diatur</span>';
+    return '<tr><td class="admin-product-name"><strong>'+esc(p.product)+'</strong><small>'+esc(p.variant)+'</small></td><td><span class="admin-platform-tag">'+esc(productPlatformLabel(p))+'</span></td><td class="admin-price-cell">'+priceLabel(p.public_price)+'</td><td class="admin-price-cell">'+priceLabel(p.reseller_price)+'</td><td>'+badge(p.in_stock?"active":"inactive")+'</td><td>'+(p.is_recommended?'<span class="admin-badge verified">Rekomendasi</span>':'<span class="admin-muted">—</span>')+'</td><td>'+operationalBadge+'</td><td>'+badge(p.is_active?"active":"inactive")+'</td><td><div class="admin-actions"><button data-edit="'+esc(p.id)+'">Edit</button><button data-maintenance="'+esc(p.id)+'">'+(isMaintenance?"Aktifkan kembali":"Maintenance")+'</button><button class="admin-danger" data-archive="'+esc(p.id)+'">'+(p.is_active?"Sembunyikan":"Aktifkan")+'</button></div></td></tr>';
+  }).join(""):'<tr><td colspan="9" class="admin-empty">Produk tidak ditemukan pada filter ini.</td></tr>';
   $("productsBody").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
   $("productsBody").querySelectorAll("[data-archive]").forEach(b=>b.addEventListener("click",()=>toggleProduct(b.dataset.archive)));
+  $("productsBody").querySelectorAll("[data-maintenance]").forEach(b=>b.addEventListener("click",()=>toggleProductMaintenance(b.dataset.maintenance)));
 }
+
 async function loadProductDetailsIntoForm(productName){
   const {data,error}=await db.from("store_product_details")
     .select("product,game,platform,operational_status,file_url,description,instructions,requirements,warranty,additional_info")
@@ -431,6 +438,28 @@ async function saveProduct(e){
   }
   catch(err){notice("Gagal menyimpan produk/konten detail: "+err.message,"error");}
   finally{b.disabled=false;}
+}
+async function toggleProductMaintenance(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  const current=productOperationalStatuses.get(p.product)||"unknown";
+  const next=current==="offline"?"online":"offline";
+  const label=next==="offline"?"Maintenance":"Normal";
+  if(!confirm("Ubah status operasional "+p.product+" menjadi "+label+"? Perubahan berlaku untuk semua varian produk ini."))return;
+  try{
+    const {data,error}=await db.from("store_product_details")
+      .select("product,platform,operational_status,file_url,description,instructions,requirements,warranty,additional_info")
+      .eq("product",p.product).maybeSingle();
+    if(error)throw error;
+    const d=data||{};
+    await rpc("admin_save_product_details",{
+      p_product:p.product,p_platform:d.platform||"",p_operational_status:next,p_file_url:d.file_url||null,
+      p_description:d.description||"",p_instructions:d.instructions||"",p_requirements:d.requirements||"",
+      p_warranty:d.warranty||"",p_additional_info:d.additional_info||""
+    });
+    await loadAll();
+    showTab("products");
+    notice("Status "+p.product+" berhasil diubah menjadi "+label+". "+(next==="offline"?"Pembelian publik dan reseller diblokir.":"Produk dapat dibeli kembali jika stok dan visibilitas aktif."),"success");
+  }catch(e){notice("Gagal mengubah status operasional: "+e.message,"error");}
 }
 async function toggleProduct(id){
   const p=products.find(x=>x.id===id);if(!p)return;
