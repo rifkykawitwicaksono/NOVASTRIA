@@ -6,7 +6,7 @@ const priceLabel=n=>n===null||n===undefined?"Belum ditetapkan":money(n);
 const date=v=>v?new Date(v).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"-";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let activeProductGame="all";
+let activeProductGame="all",storeGames=[];
 let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[];
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
@@ -23,7 +23,9 @@ async function start(){
     try{localStorage.setItem("dukun-admin-product-columns",JSON.stringify(settings));}catch{}
     applyProductColumnSettings();
   }));
-  document.querySelectorAll("[data-product-game]").forEach(b=>b.addEventListener("click",()=>{activeProductGame=b.dataset.productGame;document.querySelectorAll("[data-product-game]").forEach(x=>x.classList.toggle("active",x===b));renderProducts();}));
+  $("productGameTabs").addEventListener("click",event=>{const b=event.target.closest("[data-product-game]");if(!b)return;activeProductGame=b.dataset.productGame;renderProductGameTabs();renderProducts();});
+  $("gameMasterForm").addEventListener("submit",saveGameMaster);
+  $("gameMasterBody").addEventListener("click",handleGameMasterAction);
   $("paymentType").addEventListener("change",()=>{$("paymentAmount").value=$("paymentType").value==="referral"?150000:100000;});
   $("paymentForm").addEventListener("submit",createPayment);
   $("payoutForm").addEventListener("submit",createPayout);
@@ -57,6 +59,7 @@ async function loadAll(){
     ["commissions","admin_list_commissions"],["referralProgress","admin_list_referral_reward_progress"],["referralBonusBatches","admin_list_referral_bonus_batches"],["payouts","admin_list_payouts"],["products","admin_list_products"],["sales","admin_list_sales"],["storeOrders","admin_list_store_orders"],["salesSummary","admin_get_sales_summary"],["payoutRequests","admin_list_payout_requests"],["walletDeposits","admin_list_wallet_deposits"],["allTransactions","admin_list_all_transactions"],["paymentSettings","admin_get_payment_settings"],["audit","admin_list_audit"]
   ];
   const results=await Promise.all(tasks.map(async ([key,fn])=>{try{return [key,await rpc(fn)];}catch(e){return [key,{__error:e.message}];}}));
+  try{const {data,error}=await db.from("store_games").select("id,name,sort_order,is_active").order("sort_order").order("name");if(error)throw error;storeGames=data||[];}catch(e){errors.push("master game: "+e.message);}
   const errors=[];
   for(const [key,value] of results){
     if(value&&value.__error){errors.push(key+": "+value.__error);continue;}
@@ -87,7 +90,7 @@ async function loadAll(){
     productDetails=new Map((detailRows||[]).map(d=>[d.product,d.platform||""]));productOperationalStatuses=new Map((detailRows||[]).map(d=>[d.product,d.operational_status||"unknown"]));productGames=new Map((detailRows||[]).map(d=>[d.product,d.game||"Free Fire"]));
   }catch(detailError){productDetails=new Map();productOperationalStatuses=new Map();productGames=new Map();errors.push("platform/status produk: "+detailError.message);}
   try{await loadAnnouncements();}catch(e){errors.push("pengumuman: "+e.message);}
-  renderAll();
+  renderAll();renderGameMaster();renderProductGameTabs();populateProductGameSelect();
   if(errors.length)notice("Sebagian modul gagal dimuat: "+errors.join(" | "), "error");
   else notice("Semua modul berhasil diperbarui dari Supabase.","success");
 }
@@ -290,6 +293,46 @@ function applyProductColumnSettings(){
     cell.hidden=settings[cell.dataset.productCol]===false;
   });
 }
+
+function populateProductGameSelect(){
+ const s=$("detailGame");if(!s)return;const current=s.value;
+ s.innerHTML=storeGames.filter(g=>g.is_active).map(g=>'<option value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join("");
+ if(current&&[...s.options].some(o=>o.value===current))s.value=current;else if(s.options.length)s.selectedIndex=0;
+}
+function renderProductGameTabs(){
+ const w=$("productGameTabs");if(!w)return;
+ if(activeProductGame!=="all"&&!storeGames.some(g=>g.name.toLowerCase()===activeProductGame))activeProductGame="all";
+ w.innerHTML='<button class="btn '+(activeProductGame==="all"?"admin-primary active":"btn-outline")+'" type="button" data-product-game="all">Semua Produk</button>'+storeGames.map(g=>'<button class="btn '+(activeProductGame===g.name.toLowerCase()?"admin-primary active":"btn-outline")+'" type="button" data-product-game="'+esc(g.name.toLowerCase())+'">'+esc(g.name)+'</button>').join("");
+}
+function renderGameMaster(){
+ const body=$("gameMasterBody");if(!body)return;
+ body.innerHTML=storeGames.length?storeGames.map(g=>'<tr><td><strong>'+esc(g.name)+'</strong></td><td>'+esc(g.sort_order)+'</td><td>'+badge(g.is_active?"active":"inactive")+'</td><td><div class="admin-actions"><button type="button" data-game-edit="'+esc(g.id)+'">Edit</button><button type="button" data-game-toggle="'+esc(g.id)+'">'+(g.is_active?"Nonaktifkan":"Aktifkan")+'</button><button type="button" class="admin-danger" data-game-delete="'+esc(g.id)+'">Hapus</button></div></td></tr>').join(""):'<tr><td colspan="4" class="admin-empty">Belum ada game.</td></tr>';
+}
+async function saveGameMaster(e){
+ e.preventDefault();const id=$("gameMasterId").value||null,name=$("gameMasterName").value.trim(),sort=Number($("gameMasterSort").value||0);
+ if(name.length<2||name.length>60){notice("Nama game harus 2–60 karakter.","error");return;}
+ if(!Number.isInteger(sort)){notice("Urutan harus bilangan bulat.","error");return;}
+ const b=$("saveGameMaster");b.disabled=true;
+ try{const payload={name,sort_order:sort,updated_at:new Date().toISOString()};const r=id?await db.from("store_games").update(payload).eq("id",id):await db.from("store_games").insert(payload);if(r.error)throw r.error;
+ $("gameMasterForm").reset();$("gameMasterId").value="";$("gameMasterSort").value=String((storeGames.length+1)*10);$("gameMasterEditorTitle").textContent="Tambah Nama Game";$("saveGameMaster").textContent="Tambah game";
+ await loadAll();notice("Master game disimpan. Katalog dan filter ikut diperbarui.","success");
+ }catch(err){notice("Gagal menyimpan game: "+err.message,"error");}finally{b.disabled=false;}
+}
+async function handleGameMasterAction(event){
+ const b=event.target.closest("button");if(!b)return;const id=b.dataset.gameEdit||b.dataset.gameToggle||b.dataset.gameDelete;
+ const g=storeGames.find(x=>x.id===id);if(!g)return;
+ if(b.dataset.gameEdit){$("gameMasterId").value=g.id;$("gameMasterName").value=g.name;$("gameMasterSort").value=g.sort_order;$("gameMasterEditorTitle").textContent="Edit Nama Game";$("saveGameMaster").textContent="Simpan perubahan";$("gameMasterName").focus();return;}
+ const used=products.some(p=>String(productGames.get(p.product)||"").trim().toLowerCase()===g.name.toLowerCase());
+ if(b.dataset.gameToggle){
+  if(g.is_active&&used){notice("Game masih dipakai produk. Pindahkan produk ke game lain sebelum menonaktifkan.","error");return;}
+  try{const r=await db.from("store_games").update({is_active:!g.is_active,updated_at:new Date().toISOString()}).eq("id",g.id);if(r.error)throw r.error;await loadAll();notice("Status game diperbarui.","success");}catch(err){notice("Gagal mengubah status game: "+err.message,"error");}return;
+ }
+ if(b.dataset.gameDelete){
+  if(used){notice("Game tidak dapat dihapus karena masih digunakan produk. Pindahkan produk terlebih dahulu.","error");return;}
+  if(!confirm("Hapus game "+g.name+" secara permanen?"))return;
+  try{const r=await db.from("store_games").delete().eq("id",g.id);if(r.error)throw r.error;await loadAll();notice("Game berhasil dihapus.","success");}catch(err){notice("Gagal menghapus game: "+err.message,"error");}
+ }
+}
 function renderProducts(){
   const q=$("productSearch").value.trim().toLowerCase(),v=$("productVisibility").value,platform=$("productPlatformFilter")?.value||"";
   const list=products.filter(p=>(activeProductGame==="all"||String(productGames.get(p.product)||"Free Fire").toLowerCase()===activeProductGame)&&(p.product+" "+p.variant).toLowerCase().includes(q)&&(v==="active"?p.is_active:v==="hidden"?!p.is_active:true)&&(!platform||productPlatformLabel(p)===platform)).sort((a,b)=>String(a.product||"").localeCompare(String(b.product||""),"id",{numeric:true,sensitivity:"base"})||compareProductVariants(a,b));
@@ -358,7 +401,7 @@ async function loadProductDetailsIntoForm(productName){
     .eq("product",productName).maybeSingle();
   if(error)throw error;
   const d=data||{};
-  $("detailGame").value=d.game||"Free Fire";$("detailPlatform").value=d.platform==="Root"?"Root Android":(d.platform||"");
+  populateProductGameSelect();$("detailGame").value=d.game||storeGames[0]?.name||"Free Fire";$("detailPlatform").value=d.platform==="Root"?"Root Android":(d.platform||"");
   $("detailOperationalStatus").value=d.operational_status||"unknown";
   $("detailFileUrl").value=d.file_url||"";
   $("detailDescription").value=d.description||"";
@@ -479,7 +522,7 @@ async function editProduct(id){
   $("productSort").value=p.sort_order??0;$("productStock").checked=p.in_stock;$("productActive").checked=p.is_active;$("productRecommended").checked=!!p.is_recommended;
   $("productName").focus();try{await loadProductDetailsIntoForm(p.product);}catch(e){notice("Gagal memuat detail produk: "+e.message,"error");return;}window.scrollTo({top:0,behavior:"smooth"});
 }
-function resetProductForm(){$("productForm").reset();$("productId").value="";$("productSort").value=0;$("productStock").checked=true;$("productActive").checked=true;$("productRecommended").checked=false;$("productSupplier").value="";$("detailGame").value="Free Fire";$("detailPlatform").value="";$("detailOperationalStatus").value="unknown";$("detailFileUrl").value="";$("detailDescription").value="";$("detailInstructions").value="";$("detailRequirements").value="";$("detailWarranty").value="";$("detailAdditional").value="";$("productEditorTitle").textContent="Tambah Produk";$("productDetailNotice").textContent="Form siap untuk produk baru.";}
+function resetProductForm(){$("productForm").reset();$("productId").value="";$("productSort").value=0;$("productStock").checked=true;$("productActive").checked=true;$("productRecommended").checked=false;$("productSupplier").value="";populateProductGameSelect();$("detailGame").value=storeGames[0]?.name||"Free Fire";$("detailPlatform").value="";$("detailOperationalStatus").value="unknown";$("detailFileUrl").value="";$("detailDescription").value="";$("detailInstructions").value="";$("detailRequirements").value="";$("detailWarranty").value="";$("detailAdditional").value="";$("productEditorTitle").textContent="Tambah Produk";$("productDetailNotice").textContent="Form siap untuk produk baru.";}
 async function saveProduct(e){
   e.preventDefault();const id=$("productId").value||null;
   const val=id=>$(id).value.trim();
