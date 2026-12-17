@@ -14,7 +14,7 @@ try {
 } catch (error) {
   console.error("Supabase gagal diinisialisasi:", error);
 }
-let catalog=[],productDetails={},selectedOrder=null,joinType="referral",currentUser=null,member=null,memberLoadError="",authMode="login",activeCategory="all",activeGame="all",productBannerIndex=0,productBannerTimer=null,productBannerControlsBound=false;
+let catalog=[],productDetails={},storeGames=[],selectedOrder=null,joinType="referral",currentUser=null,member=null,memberLoadError="",authMode="login",activeCategory="all",activeGame="all",productBannerIndex=0,productBannerTimer=null,productBannerControlsBound=false;
 
 async function init(){
   $("year").textContent=new Date().getFullYear();
@@ -52,6 +52,10 @@ async function init(){
     catalog=catalog.map(p=>({...p,product:/^NEXORA iOS & Android$/i.test(p.product)?"RezzX iOS & Android":p.product,
       isRecommended:!!p.isRecommended,isRecommendationCopy:!!p.isRecommendationCopy
     }));
+    // Muat master game aktif dari database.
+    storeGames=[];
+    if(supabaseClient){const gamesResult=await supabaseClient.from("store_games").select("id,name,sort_order,is_active").eq("is_active",true).order("sort_order").order("name");if(!gamesResult.error)storeGames=gamesResult.data||[];else console.warn("Master game gagal dimuat:",gamesResult.error.message);}
+    if(!storeGames.length)storeGames=[{name:"Free Fire",sort_order:10},{name:"8 Ball Pool",sort_order:20},{name:"Mobile Legends",sort_order:30},{name:"Point Blank",sort_order:40}];
     // Ambil konten detail agar pelanggan dapat membacanya langsung di kartu katalog.
     productDetails={};
     if(supabaseClient){
@@ -67,7 +71,7 @@ async function init(){
     populateCategories();renderProducts();renderProductShowcase();renderRecommendedProducts();
   }catch(error){$("productGrid").innerHTML='<div class="empty">Katalog belum bisa dimuat. Periksa koneksi dan sumber katalog.</div>';}
   $("searchInput").addEventListener("input",renderProducts);
-  document.querySelector(".catalog-filter-stack").addEventListener("click",event=>{const button=event.target.closest("[data-game]");if(!button)return;activeGame=button.dataset.game;const isPointBlank=activeGame==="Point Blank";activeCategory=isPointBlank?"PC/Laptop":"all";document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x===button));$("categoryTabs").hidden=activeGame==="all";document.querySelectorAll("[data-category]").forEach(x=>{const isPc=x.dataset.category==="PC/Laptop";x.hidden=isPc?!isPointBlank:isPointBlank;x.classList.toggle("active",isPointBlank&&isPc);});renderProducts();});$("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===button));renderProducts();});
+  document.querySelector(".catalog-filter-stack").addEventListener("click",event=>{const button=event.target.closest("[data-game]");if(!button)return;activeGame=button.dataset.game;const isPointBlank=activeGame.toLowerCase()==="point blank";activeCategory=isPointBlank?"PC/Laptop":"all";document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x===button));$("categoryTabs").hidden=activeGame==="all";document.querySelectorAll("[data-category]").forEach(x=>{const isPc=x.dataset.category==="PC/Laptop";x.hidden=isPc?!isPointBlank:isPointBlank;x.classList.toggle("active",isPointBlank&&isPc);});renderProducts();});$("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===button));renderProducts();});
   $("openAccount").addEventListener("click",openAccount);
   $("manageAccount").addEventListener("click",openAccount);
   $("closeAccount").addEventListener("click",()=>$("accountDialog").close());
@@ -216,6 +220,8 @@ function productDescription(name){
 }
 
 function populateCategories(){
+  const gameGrid=$("gameFilterGrid");
+  if(gameGrid){const names=storeGames.map(g=>g.name);gameGrid.innerHTML=storeGames.map(g=>'<button class="category-tab" data-game="'+esc(g.name)+'" type="button">'+esc(g.name.toLocaleUpperCase("id-ID"))+'</button>').join("");if(activeGame!=="all"&&!names.includes(activeGame))activeGame="all";document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x.dataset.game===activeGame));}
   const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS"];
   const counts=Object.fromEntries(labels.map(label=>[label,0]));
   const groups=new Map();
@@ -227,8 +233,7 @@ function populateCategories(){
   });
 }
 function productGame(name){
-  const game=String(productDetails[name]?.game||"Free Fire").trim();
-  return ["Free Fire","8 Ball Pool","Mobile Legends","Point Blank"].includes(game)?game:"Free Fire";
+  return String(productDetails[name]?.game||"Free Fire").trim()||"Free Fire";
 }
 
 function isProductMaintenance(name){return String(productDetails[name]?.operational_status||'unknown').toLowerCase()==='offline';}
