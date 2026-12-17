@@ -344,9 +344,10 @@ function renderRecommendedProducts(){
     const price=member?.resellerActive===true?product.resellerPrice:product.publicPrice;
     const button=card.querySelector("[data-recommended-order]");
     button.dataset.recommendedOrder=String(Number(select.value));
-    button.disabled=!product.inStock;
-    button.textContent=product.inStock?"Pesan produk":"Stok tidak tersedia";
-    card.querySelector("[data-recommended-price]").textContent=!product.inStock?"Stok habis":price==null?"Harga belum ditetapkan":money(price);
+    const maintenance=isProductMaintenance(product.product);
+    button.disabled=maintenance||!product.inStock;
+    button.textContent=maintenance?"Sedang Maintenance":product.inStock?"Pesan produk":"Stok tidak tersedia";
+    card.querySelector("[data-recommended-price]").textContent=maintenance?"Sedang Maintenance":!product.inStock?"Stok habis":price==null?"Harga belum ditetapkan":money(price);
   }));
   target.querySelectorAll("[data-recommended-order]").forEach(button=>button.addEventListener("click",()=>openOrder(catalog[Number(button.dataset.recommendedOrder)])));
 }
