@@ -18,6 +18,11 @@ async function start(){
   $("memberSearch").addEventListener("input",renderMembers);$("memberFilter").addEventListener("change",renderMembers);
   $("paymentFilter").addEventListener("change",renderPayments);$("paymentSearch").addEventListener("input",renderPayments);
   $("productSearch").addEventListener("input",renderProducts);$("productVisibility").addEventListener("change",renderProducts);$("productPlatformFilter")?.addEventListener("change",renderProducts);
+  document.querySelectorAll("[data-product-column-toggle]").forEach(input=>input.addEventListener("change",()=>{
+    const settings=productColumnSettings();settings[input.dataset.productColumnToggle]=input.checked;
+    try{localStorage.setItem("dukun-admin-product-columns",JSON.stringify(settings));}catch{}
+    applyProductColumnSettings();
+  }));
   document.querySelectorAll("[data-product-game]").forEach(b=>b.addEventListener("click",()=>{activeProductGame=b.dataset.productGame;document.querySelectorAll("[data-product-game]").forEach(x=>x.classList.toggle("active",x===b));renderProducts();}));
   $("paymentType").addEventListener("change",()=>{$("paymentAmount").value=$("paymentType").value==="referral"?150000:100000;});
   $("paymentForm").addEventListener("submit",createPayment);
@@ -273,6 +278,18 @@ function compareProductVariants(a,b){
   if(av===null&&bv!==null)return 1;
   return String(a.variant||"").localeCompare(String(b.variant||""),"id",{numeric:true,sensitivity:"base"});
 }
+const PRODUCT_COLUMN_DEFAULTS={product:true,platform:true,public:true,reseller:true,supplier:false,stock:true,recommended:true,operational:true,visibility:true,actions:true};
+function productColumnSettings(){
+  try{return {...PRODUCT_COLUMN_DEFAULTS,...JSON.parse(localStorage.getItem("dukun-admin-product-columns")||"{}")};}
+  catch{return {...PRODUCT_COLUMN_DEFAULTS};}
+}
+function applyProductColumnSettings(){
+  const settings=productColumnSettings();
+  document.querySelectorAll("[data-product-column-toggle]").forEach(input=>{input.checked=settings[input.dataset.productColumnToggle]!==false;});
+  document.querySelectorAll(".admin-products-table [data-product-col]").forEach(cell=>{
+    cell.hidden=settings[cell.dataset.productCol]===false;
+  });
+}
 function renderProducts(){
   const q=$("productSearch").value.trim().toLowerCase(),v=$("productVisibility").value,platform=$("productPlatformFilter")?.value||"";
   const list=products.filter(p=>(activeProductGame==="all"||String(productGames.get(p.product)||"Free Fire").toLowerCase()===activeProductGame)&&(p.product+" "+p.variant).toLowerCase().includes(q)&&(v==="active"?p.is_active:v==="hidden"?!p.is_active:true)&&(!platform||productPlatformLabel(p)===platform)).sort((a,b)=>String(a.product||"").localeCompare(String(b.product||""),"id",{numeric:true,sensitivity:"base"})||compareProductVariants(a,b));
@@ -285,11 +302,28 @@ function renderProducts(){
     const operational=productOperationalStatuses.get(p.product)||"unknown";
     const isMaintenance=operational==="offline";
     const operationalBadge=isMaintenance?'<span class="admin-badge pending">Maintenance</span>':operational==="online"?'<span class="admin-badge active">Normal</span>':'<span class="admin-badge">Belum diatur</span>';
-    return '<tr><td class="admin-product-name"><strong>'+esc(p.product)+'</strong><small>'+esc(p.variant)+'</small></td><td><span class="admin-platform-tag">'+esc(productPlatformLabel(p))+'</span></td><td class="admin-price-cell">'+priceLabel(p.public_price)+'</td><td class="admin-price-cell">'+priceLabel(p.reseller_price)+'</td><td>'+badge(p.in_stock?"active":"inactive")+'</td><td>'+(p.is_recommended?'<span class="admin-badge verified">Rekomendasi</span>':'<span class="admin-muted">—</span>')+'</td><td>'+operationalBadge+'</td><td>'+badge(p.is_active?"active":"inactive")+'</td><td><div class="admin-actions"><button data-edit="'+esc(p.id)+'">Edit</button><button data-maintenance="'+esc(p.id)+'">'+(isMaintenance?"Aktifkan kembali":"Maintenance")+'</button><button class="admin-danger" data-archive="'+esc(p.id)+'">'+(p.is_active?"Sembunyikan":"Aktifkan")+'</button></div></td></tr>';
-  }).join(""):'<tr><td colspan="9" class="admin-empty">Produk tidak ditemukan pada filter ini.</td></tr>';
+    return '<tr><td data-product-col="product" class="admin-product-name"><strong>'+esc(p.product)+'</strong><small>'+esc(p.variant)+'</small></td><td data-product-col="platform"><span class="admin-platform-tag">'+esc(productPlatformLabel(p))+'</span></td><td data-product-col="public" class="admin-price-cell">'+priceLabel(p.public_price)+'</td><td data-product-col="reseller" class="admin-price-cell">'+priceLabel(p.reseller_price)+'</td><td data-product-col="supplier" class="admin-price-cell">'+priceLabel(p.supplier_price)+'</td><td data-product-col="stock">'+badge(p.in_stock?"active":"inactive")+'</td><td data-product-col="recommended">'+(p.is_recommended?'<span class="admin-badge verified">Rekomendasi</span>':'<span class="admin-muted">—</span>')+'</td><td data-product-col="operational">'+operationalBadge+'</td><td data-product-col="visibility">'+badge(p.is_active?"active":"inactive")+'</td><td data-product-col="actions"><div class="admin-actions"><button data-edit="'+esc(p.id)+'">Edit</button><button data-maintenance="'+esc(p.id)+'">'+(isMaintenance?"Aktifkan kembali":"Maintenance")+'</button><button data-archive-product="'+esc(p.product)+'" class="admin-danger">'+(p.is_active?"Arsipkan produk":"Pulihkan produk")+'</button></div></td></tr>';
+  }).join(""):'<tr><td colspan="10" class="admin-empty">Produk tidak ditemukan pada filter ini.</td></tr>';
   $("productsBody").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
-  $("productsBody").querySelectorAll("[data-archive]").forEach(b=>b.addEventListener("click",()=>toggleProduct(b.dataset.archive)));
   $("productsBody").querySelectorAll("[data-maintenance]").forEach(b=>b.addEventListener("click",()=>toggleProductMaintenance(b.dataset.maintenance)));
+  $("productsBody").querySelectorAll("[data-archive-product]").forEach(b=>b.addEventListener("click",()=>archiveProduct(b.dataset.archiveProduct)));
+  applyProductColumnSettings();
+}
+async function archiveProduct(productName){
+  const variants=products.filter(p=>p.product===productName);
+  if(!variants.length)return;
+  const currentlyActive=variants.some(p=>p.is_active);
+  const nextActive=!currentlyActive;
+  const action=nextActive?"memulihkan":"mengarsipkan";
+  const detail=nextActive?"akan ditampilkan kembali di katalog":"akan disembunyikan dari katalog beserta seluruh variannya";
+  if(!confirm("Yakin "+action+" produk "+productName+"? Seluruh "+variants.length+" varian "+detail+". Riwayat transaksi lama tetap disimpan."))return;
+  try{
+    const {error}=await db.from("store_products").update({is_active:nextActive}).eq("product",productName);
+    if(error)throw error;
+    await loadAll();
+    showTab("products");
+    notice("Produk "+productName+" berhasil "+(nextActive?"dipulihkan ke":"diarsipkan dari")+" katalog. Riwayat transaksi tidak dihapus.","success");
+  }catch(e){notice("Gagal mengubah arsip produk: "+e.message,"error");}
 }
 
 async function loadProductDetailsIntoForm(productName){
