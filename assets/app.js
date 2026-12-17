@@ -231,6 +231,7 @@ function productGame(name){
   return ["Free Fire","8 Ball Pool","Mobile Legends","Point Blank"].includes(game)?game:"Free Fire";
 }
 
+function isProductMaintenance(name){return String(productDetails[name]?.operational_status||'unknown').toLowerCase()==='offline';}
 function renderInlineProductDetails(name){
   const d=productDetails[name];
   if(!d)return '<details class="inline-product-details"><summary>Lihat detail produk</summary><div class="inline-detail-body"><p class="inline-detail-empty">Detail produk belum diisi admin.</p></div></details>';
@@ -274,15 +275,16 @@ function renderProductShowcase(){
   }));
   if(!groups.length){track.innerHTML='<div class="empty">Belum ada produk untuk ditampilkan.</div>';dots.innerHTML="";return;}
   track.innerHTML=groups.map((group,index)=>{
-    const available=group.items.filter(p=>p.inStock);
+    const maintenance=isProductMaintenance(group.name);
+    const available=group.items.filter(p=>p.inStock&&!maintenance);
     const chosen=available[0]||group.items[0];
     const prices=available.map(p=>Number(member?.resellerActive===true?p.resellerPrice:p.publicPrice)).filter(n=>Number.isFinite(n)&&n>0);
     const startingPrice=prices.length?'<span class="product-banner-price">Mulai '+money(Math.min(...prices))+'</span>':'<span class="product-banner-price">Harga / stok perlu dikonfirmasi</span>';
     return '<article class="product-banner-slide" aria-label="Produk '+(index+1)+' dari '+groups.length+'">'+
       '<div class="product-banner-art"><span class="product-banner-orbit"></span><span class="product-banner-icon" aria-hidden="true">'+productVisual(group.name)+'</span><span class="product-banner-art-label">DIGITAL PRODUCT</span></div>'+
-      '<div class="product-banner-copy"><span class="platform-tag">'+esc(productPlatform(group.name))+'</span><span class="product-banner-count">'+(available.length?available.length+' dari '+group.items.length+' varian tersedia':'Stok belum tersedia')+'</span>'+
+      '<div class="product-banner-copy"><span class="platform-tag">'+esc(productPlatform(group.name))+'</span><span class="product-banner-count">'+(maintenance?'Maintenance':available.length?available.length+' dari '+group.items.length+' varian tersedia':'Stok belum tersedia')+'</span>'+
       '<h3>'+esc(group.name)+'</h3><p>'+esc(productDescription(group.name))+'</p>'+startingPrice+
-      '<button class="btn btn-primary product-banner-order" type="button" data-banner-order="'+chosen._index+'" '+(!available.length?'disabled':'')+'>'+(available.length?'Pesan produk':'Stok tidak tersedia')+' <span aria-hidden="true">↗</span></button></div></article>';
+      '<button class="btn btn-primary product-banner-order" type="button" data-banner-order="'+chosen._index+'" '+(!available.length?'disabled':'')+'>'+(maintenance?'Sedang Maintenance':available.length?'Pesan produk':'Stok tidak tersedia')+' <span aria-hidden="true">↗</span></button></div></article>';
   }).join("");
   dots.innerHTML=groups.map((group,index)=>'<button type="button" class="'+(index===0?'active':'')+'" data-banner-slide="'+index+'" aria-label="Tampilkan banner '+esc(group.name)+'" aria-current="'+(index===0?'true':'false')+'"></button>').join("");
   if(!productBannerControlsBound){
@@ -330,11 +332,12 @@ function renderRecommendedProducts(){
   section.style.display="";
   if(navLink)navLink.style.display="";
   target.innerHTML=groups.map((group,index)=>{
-    const available=group.items.filter(p=>p.inStock);
+    const maintenance=isProductMaintenance(group.name);
+    const available=group.items.filter(p=>p.inStock&&!maintenance);
     const current=available[0]||group.items[0];
     const options=group.items.map(p=>'<option value="'+p._index+'" '+(p._index===current._index?'selected':'')+' '+(!p.inStock?'disabled':'')+'>'+esc(p.variant)+(p.inStock?'':' — Stok habis')+'</option>').join("");
     const price=member?.resellerActive===true?current.resellerPrice:current.publicPrice;
-    return '<article class="product-card grouped-product recommended-card" data-recommended-card="'+index+'"><div class="product-card-top"><span class="recommended-label">★ REKOMENDASI</span><span class="variant-count">'+group.items.length+' varian</span></div><div class="product-visual"><span class="product-icon" aria-hidden="true">'+productVisual(group.name)+'</span><div class="product-visual-copy"><span>PRODUK PILIHAN</span><strong>'+(available.length?available.length+' varian tersedia':'Stok belum tersedia')+'</strong></div></div><h3>'+esc(group.name)+'</h3><label class="variant-picker-label">Pilih durasi / varian<select class="variant-picker" data-recommended-picker="'+index+'">'+options+'</select></label><div class="price-row"><div><div class="price-caption">'+(member?.resellerActive===true?"Harga reseller":"Harga publik")+'</div><div class="price-value" data-recommended-price>'+(!current.inStock?'Stok habis':price==null?'Harga belum ditetapkan':money(price))+'</div></div><span class="price-caption">IDR</span></div><button class="btn btn-primary" data-recommended-order="'+current._index+'" '+(!current.inStock?'disabled':'')+'>'+(current.inStock?'Pesan produk':'Stok tidak tersedia')+'</button></article>';
+    return '<article class="product-card grouped-product recommended-card" data-recommended-card="'+index+'"><div class="product-card-top"><span class="recommended-label">★ REKOMENDASI</span><span class="variant-count">'+group.items.length+' varian</span></div><div class="product-visual"><span class="product-icon" aria-hidden="true">'+productVisual(group.name)+'</span><div class="product-visual-copy"><span>PRODUK PILIHAN</span><strong>'+(maintenance?'Sedang Maintenance':available.length?available.length+' varian tersedia':'Stok belum tersedia')+'</strong></div></div><h3>'+esc(group.name)+'</h3><label class="variant-picker-label">Pilih durasi / varian<select class="variant-picker" data-recommended-picker="'+index+'">'+options+'</select></label><div class="price-row"><div><div class="price-caption">'+(member?.resellerActive===true?"Harga reseller":"Harga publik")+'</div><div class="price-value" data-recommended-price>'+(!current.inStock?'Stok habis':price==null?'Harga belum ditetapkan':money(price))+'</div></div><span class="price-caption">IDR</span></div><button class="btn btn-primary" data-recommended-order="'+current._index+'" '+(maintenance||!current.inStock?'disabled':'')+'>'+(maintenance?'Sedang Maintenance':current.inStock?'Pesan produk':'Stok tidak tersedia')+'</button></article>';
   }).join("");
   target.querySelectorAll("[data-recommended-picker]").forEach(select=>select.addEventListener("change",()=>{
     const product=catalog[Number(select.value)],card=select.closest("[data-recommended-card]");
@@ -393,19 +396,20 @@ function renderProducts(){
   $("catalogSummary").textContent=(activeGame==="all"?"Semua game":activeGame)+" · "+(activeCategory==="all"?"Semua perangkat":activeCategory)+" · "+visible.length+" produk · "+visible.reduce((n,g)=>n+g.items.length,0)+" varian tersedia";
   if(!visible.length){$("productGrid").innerHTML='<div class="empty">Produk tidak ditemukan pada kategori ini.</div>';return;}
   $("productGrid").innerHTML=visible.map((g,groupIndex)=>{
-    const available=g.items.filter(x=>x.inStock);
+    const maintenance=isProductMaintenance(g.name);
+    const available=g.items.filter(x=>x.inStock&&!maintenance);
     const current=available[0]||g.items[0];
     const optionMarkup=g.items.map(p=>'<option value="'+p._index+'" '+(p._index===current._index?'selected':'')+' '+(!p.inStock?'data-unavailable="true"':'')+'>'+esc(p.variant)+(p.inStock?'':' — Stok habis')+'</option>').join("");
     const price=member?.resellerActive===true?current.resellerPrice:current.publicPrice;
-    return '<article class="product-card grouped-product" data-product-card="'+groupIndex+'"><div class="product-card-top"><span class="platform-tag">'+(["drip client wire ios & android","rezzx ios & android"].includes(g.name.toLowerCase())?"Cheat &amp; Tools · ":"")+esc(g.platform)+'</span><span class="variant-count">'+g.items.length+' varian</span></div><div class="product-visual"><span class="product-icon" aria-hidden="true">'+productVisual(g.name)+'</span><div class="product-visual-copy"><span>PRODUK DIGITAL</span><strong>'+(available.length?available.length+' varian tersedia':'Stok belum tersedia')+'</strong></div></div><h3>'+esc(g.name)+'</h3><label class="variant-picker-label">Pilih durasi / varian<select class="variant-picker" data-variant-picker="'+groupIndex+'">'+optionMarkup+'</select></label><div class="price-row"><div><div class="price-caption">'+(member?.resellerActive===true?"Harga reseller":"Harga publik")+'</div><div class="price-value" data-current-price>'+(!current.inStock?'Stok habis':price==null?'Harga belum ditetapkan':money(price))+'</div></div><span class="price-caption">IDR</span></div><button class="btn btn-primary" data-order="'+current._index+'" '+(!current.inStock?'disabled':'')+'>'+(current.inStock?'Pesan produk':'Stok tidak tersedia')+'</button></article>';
+    return '<article class="product-card grouped-product" data-product-card="'+groupIndex+'"><div class="product-card-top"><span class="platform-tag">'+(["drip client wire ios & android","rezzx ios & android"].includes(g.name.toLowerCase())?"Cheat &amp; Tools · ":"")+esc(g.platform)+'</span><span class="variant-count">'+g.items.length+' varian</span></div><div class="product-visual"><span class="product-icon" aria-hidden="true">'+productVisual(g.name)+'</span><div class="product-visual-copy"><span>PRODUK DIGITAL</span><strong>'+(maintenance?'Sedang Maintenance':available.length?available.length+' varian tersedia':'Stok belum tersedia')+'</strong></div></div><h3>'+esc(g.name)+'</h3><label class="variant-picker-label">Pilih durasi / varian<select class="variant-picker" data-variant-picker="'+groupIndex+'">'+optionMarkup+'</select></label><div class="price-row"><div><div class="price-caption">'+(member?.resellerActive===true?"Harga reseller":"Harga publik")+'</div><div class="price-value" data-current-price>'+(!current.inStock?'Stok habis':price==null?'Harga belum ditetapkan':money(price))+'</div></div><span class="price-caption">IDR</span></div><button class="btn btn-primary" data-order="'+current._index+'" '+(maintenance||!current.inStock?'disabled':'')+'>'+(maintenance?'Sedang Maintenance':current.inStock?'Pesan produk':'Stok tidak tersedia')+'</button></article>';
   }).join("");
   document.querySelectorAll("[data-variant-picker]").forEach(select=>select.addEventListener("change",()=>{
     const product=catalog[Number(select.value)],card=select.closest("[data-product-card]");
     const reseller=member?.resellerActive===true,price=reseller?product.resellerPrice:product.publicPrice;
     const button=card.querySelector("[data-order]"),priceNode=card.querySelector("[data-current-price]");
-    button.dataset.order=String(Number(select.value));button.disabled=!product.inStock;
-    button.textContent=product.inStock?"Pesan produk":"Stok tidak tersedia";
-    priceNode.textContent=!product.inStock?"Stok habis":price==null?"Harga belum ditetapkan":money(price);
+    button.dataset.order=String(Number(select.value));const maintenance=isProductMaintenance(product.product);button.disabled=maintenance||!product.inStock;
+    button.textContent=maintenance?"Sedang Maintenance":product.inStock?"Pesan produk":"Stok tidak tersedia";
+    priceNode.textContent=maintenance?"Sedang Maintenance":!product.inStock?"Stok habis":price==null?"Harga belum ditetapkan":money(price);
   }));
   document.querySelectorAll("[data-order]").forEach(b=>b.addEventListener("click",()=>openOrder(catalog[Number(b.dataset.order)])));
 }
@@ -680,6 +684,7 @@ function renderOrderProductDetails(productName){
 }
 
 function openOrder(product){
+  if(isProductMaintenance(product.product)){alert('Produk '+product.product+' sedang maintenance dan belum bisa dibeli.');return;}
   selectedOrder=product;
   $("sendOrder").hidden=false;
   $("orderCreatedCode").hidden=true;
@@ -703,6 +708,7 @@ function openOrder(product){
 }
 
 async function sendOrder(){
+  if(selectedOrder&&isProductMaintenance(selectedOrder.product)){alert('Produk sedang maintenance dan tidak dapat dibeli.');$('orderDialog').close();return;}
   if(!selectedOrder||!supabaseClient){alert("Layanan pesanan belum terhubung. Muat ulang halaman.");return;}
   const name=$("orderName").value.trim(),phone=$("orderPhone").value.trim(),detail=$("orderDetail").value.trim();
   if(!name||!phone){alert("Isi nama dan nomor WhatsApp.");return;}
