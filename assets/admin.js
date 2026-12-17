@@ -59,8 +59,8 @@ async function loadAll(){
     ["commissions","admin_list_commissions"],["referralProgress","admin_list_referral_reward_progress"],["referralBonusBatches","admin_list_referral_bonus_batches"],["payouts","admin_list_payouts"],["products","admin_list_products"],["sales","admin_list_sales"],["storeOrders","admin_list_store_orders"],["salesSummary","admin_get_sales_summary"],["payoutRequests","admin_list_payout_requests"],["walletDeposits","admin_list_wallet_deposits"],["allTransactions","admin_list_all_transactions"],["paymentSettings","admin_get_payment_settings"],["audit","admin_list_audit"]
   ];
   const results=await Promise.all(tasks.map(async ([key,fn])=>{try{return [key,await rpc(fn)];}catch(e){return [key,{__error:e.message}];}}));
-  try{const {data,error}=await db.from("store_games").select("id,name,sort_order,is_active").order("sort_order").order("name");if(error)throw error;storeGames=data||[];}catch(e){errors.push("master game: "+e.message);}
   const errors=[];
+  try{const {data,error}=await db.from("store_games").select("id,name,sort_order,is_active").order("sort_order").order("name");if(error)throw error;storeGames=data||[];}catch(e){errors.push("master game: "+e.message);}
   for(const [key,value] of results){
     if(value&&value.__error){errors.push(key+": "+value.__error);continue;}
     if(key==="overview")overview=value||{};
@@ -313,7 +313,7 @@ async function saveGameMaster(e){
  if(name.length<2||name.length>60){notice("Nama game harus 2–60 karakter.","error");return;}
  if(!Number.isInteger(sort)){notice("Urutan harus bilangan bulat.","error");return;}
  const b=$("saveGameMaster");b.disabled=true;
- try{const payload={name,sort_order:sort,updated_at:new Date().toISOString()};const r=id?await db.from("store_games").update(payload).eq("id",id):await db.from("store_games").insert(payload);if(r.error)throw r.error;
+ try{const payload={name,sort_order:sort,updated_at:new Date().toISOString()};let r;if(id){const existing=storeGames.find(g=>g.id===id);r=await rpc("admin_update_store_game",{p_game_id:id,p_name:name,p_sort_order:sort,p_is_active:existing?.is_active??true});}else{r=await db.from("store_games").insert(payload);if(r.error)throw r.error;}
  $("gameMasterForm").reset();$("gameMasterId").value="";$("gameMasterSort").value=String((storeGames.length+1)*10);$("gameMasterEditorTitle").textContent="Tambah Nama Game";$("saveGameMaster").textContent="Tambah game";
  await loadAll();notice("Master game disimpan. Katalog dan filter ikut diperbarui.","success");
  }catch(err){notice("Gagal menyimpan game: "+err.message,"error");}finally{b.disabled=false;}
