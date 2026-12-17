@@ -96,7 +96,13 @@ async function init(){
     if(back){
       activeGame="all";activeCategory="all";populateCategories();
       $("categoryTabs").hidden=true;
-      document.querySelectorAll("[data-category]").forEach(x=>{x.hidden=false;x.classList.remove("active");});
+      renderProducts();return;
+    }
+    const platformBack=event.target.closest("[data-category-back]");
+    if(platformBack){
+      activeCategory="all";
+      populateCategories();
+      $("categoryTabs").hidden=false;
       renderProducts();return;
     }
     const button=event.target.closest("[data-game]");
@@ -113,7 +119,7 @@ async function init(){
     });
     renderProducts();
   });
-  $("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===button));renderProducts();});
+  $("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;populateCategories();renderProducts();});
   $("openAccount").addEventListener("click",openAccount);
   $("manageAccount").addEventListener("click",openAccount);
   $("closeAccount").addEventListener("click",()=>$("accountDialog").close());
@@ -277,15 +283,20 @@ function populateCategories(){
     if(allGamesRow)allGamesRow.hidden=activeGame!=="all";
     document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x.dataset.game===activeGame));
   }
-  const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS"];
+  const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS","PC/Laptop"];
   const counts=Object.fromEntries(labels.map(label=>[label,0]));
   const groups=new Map();
   catalog.forEach(p=>{if(!groups.has(p.product))groups.set(p.product,[]);groups.get(p.product).push(p);});
   for(const [name,items] of groups){const platform=productPlatform(name);counts[platform]=(counts[platform]||0)+items.length;}
-  labels.forEach(label=>{
-    const button=document.querySelector('[data-category="'+label+'"]');
-    if(button)button.textContent=label==="Root Android"?"Android Root · "+counts[label]:label==="Root iOS"?"iOS Bypass · "+counts[label]:label==="Root Android & iOS"?"Root Android & iOS Bypass · "+counts[label]:label+" · "+counts[label];
-  });
+  const displayName=label=>label==="Root Android"?"Android Root":label==="Root iOS"?"iOS Bypass":label==="Root Android & iOS"?"Root Android & iOS Bypass":label==="PC/Laptop"?"PC / Laptop":label;
+  if(activeGame!=="all"&&gameGrid){
+    if(activeCategory!=="all"){
+      const chosen=displayName(activeCategory);
+      $("categoryTabs").innerHTML='<button class="category-tab platform-back-button" data-category-back type="button">← Semua Perangkat</button><span class="selected-platform-label">'+esc(chosen.toLocaleUpperCase("id-ID"))+'</span>';
+    }else{
+      $("categoryTabs").innerHTML=labels.filter(label=>counts[label]>0&&(activeGame!=="Point Blank"||label==="PC/Laptop")).map(label=>'<button class="category-tab" data-category="'+esc(label)+'" type="button">'+esc(displayName(label))+' · '+counts[label]+'</button>').join("");
+    }
+  }
 }
 function productGame(name){
   return String(productDetails[name]?.game||"Free Fire").trim()||"Free Fire";
