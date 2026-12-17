@@ -302,7 +302,7 @@ function populateCategories(){
       const chosen=displayName(activeCategory);
       $("categoryTabs").innerHTML='<button class="category-tab platform-back-button" data-category-back type="button">← Semua Perangkat</button><span class="selected-platform-label">'+esc(chosen.toLocaleUpperCase("id-ID"))+'</span>';
     }else{
-      const availableLabels=labels.filter(label=>counts[label]>0&&(activeGame!=="Point Blank"||label==="PC/Laptop"));
+      const availableLabels=labels.filter(label=>counts[label]>0);
       $("categoryTabs").innerHTML=availableLabels.map(label=>'<button class="category-tab" data-category="'+esc(label)+'" type="button">'+esc(displayName(label))+' · '+counts[label]+'</button>').join("");
     }
   }
