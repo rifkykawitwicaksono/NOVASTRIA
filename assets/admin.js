@@ -6,6 +6,7 @@ const priceLabel=n=>n===null||n===undefined?"Belum ditetapkan":money(n);
 const date=v=>v?new Date(v).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"-";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let activeProductGame="all";
 let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[];
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
@@ -17,6 +18,7 @@ async function start(){
   $("memberSearch").addEventListener("input",renderMembers);$("memberFilter").addEventListener("change",renderMembers);
   $("paymentFilter").addEventListener("change",renderPayments);$("paymentSearch").addEventListener("input",renderPayments);
   $("productSearch").addEventListener("input",renderProducts);$("productVisibility").addEventListener("change",renderProducts);$("productPlatformFilter")?.addEventListener("change",renderProducts);
+  document.querySelectorAll("[data-product-game]").forEach(b=>b.addEventListener("click",()=>{activeProductGame=b.dataset.productGame;document.querySelectorAll("[data-product-game]").forEach(x=>x.classList.toggle("active",x===b));renderProducts();}));
   $("paymentType").addEventListener("change",()=>{$("paymentAmount").value=$("paymentType").value==="referral"?150000:100000;});
   $("paymentForm").addEventListener("submit",createPayment);
   $("payoutForm").addEventListener("submit",createPayout);
@@ -273,11 +275,11 @@ function compareProductVariants(a,b){
 }
 function renderProducts(){
   const q=$("productSearch").value.trim().toLowerCase(),v=$("productVisibility").value,platform=$("productPlatformFilter")?.value||"";
-  const list=products.filter(p=>(p.product+" "+p.variant).toLowerCase().includes(q)&&(v==="active"?p.is_active:v==="hidden"?!p.is_active:true)&&(!platform||productPlatformLabel(p)===platform)).sort((a,b)=>String(a.product||"").localeCompare(String(b.product||""),"id",{numeric:true,sensitivity:"base"})||compareProductVariants(a,b));
+  const list=products.filter(p=>(activeProductGame==="all"||String(productGames.get(p.product)||"Free Fire").toLowerCase()===activeProductGame)&&(p.product+" "+p.variant).toLowerCase().includes(q)&&(v==="active"?p.is_active:v==="hidden"?!p.is_active:true)&&(!platform||productPlatformLabel(p)===platform)).sort((a,b)=>String(a.product||"").localeCompare(String(b.product||""),"id",{numeric:true,sensitivity:"base"})||compareProductVariants(a,b));
   const summary=$("productPlatformSummary");
   if(summary){
     const labels=["Android","iOS","Android & iOS","Root Android","Root iOS","Root Android & iOS","PC/Laptop"];
-    summary.textContent=products.length+" varian produk · "+labels.map(label=>label+": "+products.filter(p=>productPlatformLabel(p)===label).length).join(" · ");
+    summary.textContent=list.length+" varian ditampilkan dari "+products.length+" varian total · "+labels.map(label=>label+": "+list.filter(p=>productPlatformLabel(p)===label).length).join(" · ");
   }
   $("productsBody").innerHTML=list.length?list.map(p=>{
     const operational=productOperationalStatuses.get(p.product)||"unknown";
