@@ -24,6 +24,25 @@ async function init(){
   setInterval(loadStoreActivity,120000);
   setInterval(renderStoreActivity,8000);
   try{
+    // Muat kategori game terlebih dahulu agar nama game tetap tampil meski katalog produk bermasalah.
+    storeGames=[];
+    if(supabaseClient){
+      try{
+        const gamesResult=await supabaseClient.from("store_games")
+          .select("id,name,sort_order,is_active")
+          .eq("is_active",true).order("sort_order").order("name");
+        if(!gamesResult.error)storeGames=gamesResult.data||[];
+        else console.warn("Master game gagal dimuat:",gamesResult.error.message);
+      }catch(gameError){console.warn("Master game gagal dimuat:",gameError);}
+    }
+    if(!storeGames.length)storeGames=[
+      {name:"Free Fire",sort_order:10},
+      {name:"8 Ball Pool",sort_order:20},
+      {name:"Mobile Legends",sort_order:30},
+      {name:"Point Blank",sort_order:40}
+    ];
+    populateCategories();
+
     let liveProducts=null;
     // Prioritaskan katalog Supabase agar perubahan admin langsung muncul di toko.
     if(supabaseClient){
@@ -52,10 +71,6 @@ async function init(){
     catalog=catalog.map(p=>({...p,product:/^NEXORA iOS & Android$/i.test(p.product)?"RezzX iOS & Android":p.product,
       isRecommended:!!p.isRecommended,isRecommendationCopy:!!p.isRecommendationCopy
     }));
-    // Muat master game aktif dari database.
-    storeGames=[];
-    if(supabaseClient){const gamesResult=await supabaseClient.from("store_games").select("id,name,sort_order,is_active").eq("is_active",true).order("sort_order").order("name");if(!gamesResult.error)storeGames=gamesResult.data||[];else console.warn("Master game gagal dimuat:",gamesResult.error.message);}
-    if(!storeGames.length)storeGames=[{name:"Free Fire",sort_order:10},{name:"8 Ball Pool",sort_order:20},{name:"Mobile Legends",sort_order:30},{name:"Point Blank",sort_order:40}];
     // Ambil konten detail agar pelanggan dapat membacanya langsung di kartu katalog.
     productDetails={};
     if(supabaseClient){
@@ -69,7 +84,12 @@ async function init(){
     }
     $("productCount").textContent=catalog.length;
     populateCategories();renderProducts();renderProductShowcase();renderRecommendedProducts();
-  }catch(error){$("productGrid").innerHTML='<div class="empty">Katalog belum bisa dimuat. Periksa koneksi dan sumber katalog.</div>';}
+  }catch(error){
+    console.error("Katalog produk gagal dimuat:",error);
+    // Jangan biarkan kegagalan katalog mengosongkan tombol kategori game.
+    populateCategories();
+    $("productGrid").innerHTML='<div class="empty">Katalog belum bisa dimuat. Periksa koneksi dan sumber katalog.</div>';
+  }
   $("searchInput").addEventListener("input",renderProducts);
   document.querySelector(".catalog-filter-stack").addEventListener("click",event=>{const button=event.target.closest("[data-game]");if(!button)return;activeGame=button.dataset.game;const isPointBlank=activeGame.toLowerCase()==="point blank";activeCategory=isPointBlank?"PC/Laptop":"all";document.querySelectorAll("[data-game]").forEach(x=>x.classList.toggle("active",x===button));$("categoryTabs").hidden=activeGame==="all";document.querySelectorAll("[data-category]").forEach(x=>{const isPc=x.dataset.category==="PC/Laptop";x.hidden=isPc?!isPointBlank:isPointBlank;x.classList.toggle("active",isPointBlank&&isPc);});renderProducts();});$("categoryTabs").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(!button)return;activeCategory=button.dataset.category;document.querySelectorAll("[data-category]").forEach(x=>x.classList.toggle("active",x===button));renderProducts();});
   $("openAccount").addEventListener("click",openAccount);
