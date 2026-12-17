@@ -242,6 +242,7 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 .catalog-filter-stack .category-tab{min-width:0;white-space:normal;line-height:1.35;text-align:center}
 .all-products-row .category-tab{width:100%;font-weight:800;letter-spacing:.7px}
 .game-filter-grid .category-tab{min-height:44px;font-weight:800;letter-spacing:.45px}
+.game-filter-grid:has(.game-back-button){display:flex;align-items:center;gap:12px;flex-wrap:wrap}.game-filter-grid .game-back-button{width:auto;min-height:40px;background:#171b31;border-color:#9a75ff;color:#d9ccff}.selected-game-label{font-weight:900;letter-spacing:.8px;color:#fff;font-size:14px;padding:10px 2px}
 .platform-filter-grid .category-tab{font-size:11px;padding:11px 8px}
 @media(max-width:520px){.catalog-filter-stack{gap:8px}.game-filter-grid,.platform-filter-grid{gap:7px}#categoryTabs.platform-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-filter-grid .category-tab{min-height:42px;padding:10px 6px;font-size:10px}.platform-filter-grid .category-tab{padding:10px 5px;font-size:9px}}
 
