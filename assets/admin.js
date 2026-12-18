@@ -98,7 +98,15 @@ async function loadAll(){
     const {data:storeRows,error:storeError}=await db.from("store_products").select("*").order("sort_order").order("product").order("variant");
     if(storeError)throw storeError;
     products=storeRows||[];
-  }catch(productError){errors.push("produk: "+productError.message);}
+    const {data:supplierRows,error:supplierError}=await db.from("store_product_supplier_data").select("*");
+    if(supplierError)throw supplierError;
+    const supplierByProduct=new Map((supplierRows||[]).map(row=>[row.store_product_id,row]));
+    products=products.map(p=>({...p,supplier_price:supplierByProduct.get(p.id)?.supplier_price??null,
+      supplier_product_id:supplierByProduct.get(p.id)?.supplier_product_id??null,
+      supplier_variant_id:supplierByProduct.get(p.id)?.supplier_variant_id??null,
+      supplier_stock:supplierByProduct.get(p.id)?.supplier_stock??null,
+      supplier_status:supplierByProduct.get(p.id)?.supplier_status??null}));
+  }catch(productError){errors.push("produk/supplier: "+productError.message);}
   try{
     const {data:detailRows,error:detailError}=await db.from("store_product_details").select("product,platform,game,operational_status");
     if(detailError)throw detailError;
@@ -548,8 +556,14 @@ async function saveProduct(e){
   try{
     const productName=val("productName");
     const savedProductId=await rpc("admin_save_product",{p_id:id,p_product:productName,p_variant:val("productVariant"),p_public_price:pub,p_reseller_price:res,p_in_stock:$("productStock").checked,p_is_active:$("productActive").checked,p_sort_order:Number(val("productSort")||0)});
-    const recommendationUpdate=await db.from("store_products").update({is_recommended:$("productRecommended").checked,supplier_price:val("productSupplier")===""?null:Number(val("productSupplier"))}).eq("id",savedProductId);
+    const recommendationUpdate=await db.from("store_products").update({is_recommended:$("productRecommended").checked}).eq("id",savedProductId);
     if(recommendationUpdate.error)throw recommendationUpdate.error;
+    const supplierCost=val("productSupplier")===""?null:Number(val("productSupplier"));
+    if(supplierCost!==null&&(!Number.isSafeInteger(supplierCost)||supplierCost<0))throw new Error("Modal supplier harus berupa angka bulat nol atau lebih.");
+    const supplierDataUpdate=await db.from("store_product_supplier_data").upsert({
+      store_product_id:savedProductId,supplier_code:"PANZZ",supplier_price:supplierCost,updated_at:new Date().toISOString()
+    },{onConflict:"store_product_id"});
+    if(supplierDataUpdate.error)throw supplierDataUpdate.error;
     const rawUrl=$("detailFileUrl").value.trim();let fileUrl=null;
     if(rawUrl){try{const u=new URL(rawUrl);if(!["https:","http:"].includes(u.protocol))throw new Error();fileUrl=u.href;}catch{throw new Error("URL file harus menggunakan http atau https.");}}
     await rpc("admin_save_product_details",{p_product:productName,p_platform:$("detailPlatform").value.trim(),p_operational_status:$("detailOperationalStatus").value,p_file_url:fileUrl,p_description:$("detailDescription").value.trim(),p_instructions:$("detailInstructions").value.trim(),p_requirements:$("detailRequirements").value.trim(),p_warranty:$("detailWarranty").value.trim(),p_additional_info:$("detailAdditional").value.trim()});
@@ -643,6 +657,71 @@ function resetSupplierPricePreview(){
   updateSupplierPricePreview();
 }
 
+function normalizePanzzCatalog(items){
+  const rows=[];
+  for(const p of items){
+    const productId=p.id??p.product_id??p.productId??null;
+    const product=String(p.name??p.product??p.title??"").trim();
+    if(!product)continue;
+    const variants=Array.isArray(p.variants)&&p.variants.length?p.variants:[{
+      id:p.variant_id??p.variantId??productId,
+      name:p.variant??p.duration??p.name??"Default",
+      price:p.price,stock:p.stock,maintenance:p.maintenance,status:p.status
+    }];
+    for(const v of variants){
+      const variant=String(v.name??v.variant??v.duration??v.title??v.id??"Default").trim();
+      const rawPrice=v.price??p.price??null;
+      const price=rawPrice===null||rawPrice===""?null:Number(String(rawPrice).replace(/[^0-9.-]/g,""));
+      rows.push({
+        product,variant,
+        supplier_product_id:productId===null?null:String(productId),
+        supplier_variant_id:String(v.id??v.variant_id??v.variantId??productId??(product+"::"+variant)),
+        supplier_price:Number.isFinite(price)&&price>=0?Math.round(price):null,
+        supplier_stock:v.stock??p.stock??null,
+        supplier_status:String(v.status??p.status??((v.maintenance===true||p.maintenance===true)?"maintenance":"available"))
+      });
+    }
+  }
+  return rows;
+}
+async function syncPanzzCatalog(items){
+  const rows=normalizePanzzCatalog(items);
+  if(!rows.length)throw new Error("Tidak ada produk/varian valid yang dapat disimpan.");
+  const {data:existingSupplier,error:supplierError}=await db.from("store_product_supplier_data").select("*").eq("supplier_code","PANZZ");
+  if(supplierError)throw supplierError;
+  const {data:existingProducts,error:productsError}=await db.from("store_products").select("id,product,variant,public_price,reseller_price,in_stock,is_active,sort_order,is_recommended");
+  if(productsError)throw productsError;
+  const supplierByVariant=new Map((existingSupplier||[]).filter(x=>x.supplier_variant_id).map(x=>[String(x.supplier_variant_id),x]));
+  const productById=new Map((existingProducts||[]).map(x=>[x.id,x]));
+  const productByName=new Map((existingProducts||[]).map(x=>[x.product+"\u0000"+x.variant,x]));
+  let inserted=0,updated=0;
+  for(const row of rows){
+    let supplier=supplierByVariant.get(row.supplier_variant_id);
+    let product=supplier?productById.get(supplier.store_product_id):null;
+    if(!product)product=productByName.get(row.product+"\u0000"+row.variant)||null;
+    if(!product){
+      const {data,error}=await db.from("store_products").insert({
+        product:row.product,variant:row.variant,public_price:null,reseller_price:null,
+        in_stock:false,is_active:false,sort_order:0
+      }).select("id,product,variant,public_price,reseller_price,in_stock,is_active,sort_order").single();
+      if(error)throw error;
+      product=data;productById.set(product.id,product);productByName.set(row.product+"\u0000"+row.variant,product);inserted++;
+    }else{
+      updated++;
+    }
+    const payload={
+      store_product_id:product.id,supplier_code:"PANZZ",
+      supplier_product_id:row.supplier_product_id,supplier_variant_id:row.supplier_variant_id,
+      supplier_price:row.supplier_price,supplier_stock:row.supplier_stock===null?null:String(row.supplier_stock),
+      supplier_status:row.supplier_status,synced_at:new Date().toISOString(),updated_at:new Date().toISOString()
+    };
+    const {error}=await db.from("store_product_supplier_data").upsert(payload,{onConflict:"store_product_id"});
+    if(error)throw error;
+    supplierByVariant.set(row.supplier_variant_id,payload);
+  }
+  await loadAll();
+  return {total:rows.length,inserted,updated};
+}
 async function runPanzz(action){
   const noticeBox=$("panzzNotice"),body=$("panzzProductsBody");
   const buttons=[$("panzzCheck"),$("panzzProducts")].filter(Boolean);
@@ -652,45 +731,33 @@ async function runPanzz(action){
     const {data,error}=await db.auth.getSession();
     if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Silakan login ulang.");
     const response=await fetch("api/panzz.php?action="+encodeURIComponent(action),{
-      method:"GET",
-      headers:{"Authorization":"Bearer "+data.session.access_token},
-      cache:"no-store"
+      method:"GET",headers:{"Authorization":"Bearer "+data.session.access_token},cache:"no-store"
     });
-    const rawResponse=await response.text();
-    let result;
-    try {
-      result=JSON.parse(rawResponse);
-    } catch {
+    const rawResponse=await response.text();let result;
+    try{result=JSON.parse(rawResponse);}catch{
       const contentType=response.headers.get("content-type")||"tidak diketahui";
       const preview=rawResponse.replace(/\s+/g," ").slice(0,160);
       throw new Error("Server mengirim respons bukan JSON (HTTP "+response.status+", "+contentType+"). Awal respons: "+preview);
     }
     if(!response.ok||!result.ok)throw new Error(result.message||"Permintaan PANZZ gagal.");
     if(action==="health"||action==="balance"){
-      const d=result.data||{};
-      const balance=d.balance??d.data?.balance;
-      const tier=d.tier??d.data?.tier??"-";
-      const account=d.name??d.data?.name??"Akun PANZZ";
+      const d=result.data||{},balance=d.balance??d.data?.balance,tier=d.tier??d.data?.tier??"-",account=d.name??d.data?.name??"Akun PANZZ";
       noticeBox.className="admin-alert success";
       noticeBox.textContent="Koneksi PANZZ berhasil. "+account+" • Tier "+tier+" • Saldo "+(balance!==undefined?money(balance):"respons diterima");
     }else{
-      const d=result.data||{};
-      const items=Array.isArray(d)?d:(Array.isArray(d.products)?d.products:(Array.isArray(d.data)?d.data:[]));
-      if(!items.length){
-        body.innerHTML='<tr><td colspan="5" class="admin-empty">Koneksi berhasil, tetapi daftar produk tidak ditemukan pada format respons. Periksa struktur respons API.</td></tr>';
-      }else{
-        body.innerHTML=items.map(p=>{
-          const variants=Array.isArray(p.variants)?p.variants:[];
-          if(!variants.length)return '<tr><td><strong>'+esc(p.name||p.product||p.title||"-")+'</strong><small>ID: '+esc(p.id||"-")+'</small></td><td>-</td><td>'+priceLabel(p.price)+'</td><td>'+esc(p.stock??"-")+'</td><td>'+((p.maintenance===true)?"Maintenance":"Tersedia")+'</td></tr>';
-          return variants.map(v=>'<tr><td><strong>'+esc(p.name||p.product||p.title||"-")+'</strong><small>ID: '+esc(p.id||"-")+'</small></td><td>'+esc(v.name||v.variant||v.duration||v.id||"-")+'<small>Variant ID: '+esc(v.id||"-")+'</small></td><td>'+priceLabel(v.price??p.price)+'</td><td>'+esc(v.stock??p.stock??"-")+'</td><td>'+((v.maintenance===true||p.maintenance===true)?"Maintenance":"Tersedia")+'</td></tr>').join("");
-        }).join("");
-      }
+      const d=result.data||{},items=Array.isArray(d)?d:(Array.isArray(d.products)?d.products:(Array.isArray(d.data)?d.data:[]));
+      if(!items.length){body.innerHTML='<tr><td colspan="5" class="admin-empty">Koneksi berhasil, tetapi daftar produk tidak ditemukan pada format respons. Periksa struktur respons API.</td></tr>';noticeBox.className="admin-alert error";noticeBox.textContent="Tidak ada data katalog yang dikenali. Tidak ada perubahan database.";return;}
+      const rows=normalizePanzzCatalog(items);
+      body.innerHTML=items.map(p=>{
+        const variants=Array.isArray(p.variants)&&p.variants.length?p.variants:[{id:p.variant_id??p.id,name:p.variant??p.duration??"Default",price:p.price,stock:p.stock,maintenance:p.maintenance}];
+        return variants.map(v=>'<tr><td><strong>'+esc(p.name||p.product||p.title||"-")+'</strong><small>ID: '+esc(p.id??p.product_id??"-")+'</small></td><td>'+esc(v.name||v.variant||v.duration||v.id||"-")+'<small>Variant ID: '+esc(v.id??v.variant_id??"-")+'</small></td><td>'+priceLabel(v.price??p.price)+'</td><td>'+esc(v.stock??p.stock??"-")+'</td><td>'+esc(v.status??p.status??((v.maintenance===true||p.maintenance===true)?"Maintenance":"Tersedia"))+'</td></tr>').join("");
+      }).join("");
+      const saved=await syncPanzzCatalog(items);
       noticeBox.className="admin-alert success";
-      noticeBox.textContent="Katalog PANZZ berhasil dimuat: "+items.length+" produk. Ini masih tahap pemeriksaan; belum ada pesanan supplier yang dibuat.";
+      noticeBox.textContent="Sinkronisasi selesai: "+saved.total+" varian diproses, "+saved.inserted+" produk/varian baru disimpan, "+saved.updated+" pemetaan diperbarui. Harga jual tidak diubah; produk baru tetap tersembunyi sampai kamu mengatur harga dan mengaktifkannya.";
     }
-  }catch(e){
-    noticeBox.className="admin-alert error";noticeBox.textContent="Gagal: "+(e.message||"Terjadi kesalahan.");
-  }finally{buttons.forEach(b=>b.disabled=false);}
+  }catch(e){noticeBox.className="admin-alert error";noticeBox.textContent="Gagal: "+(e.message||"Terjadi kesalahan.");}
+  finally{buttons.forEach(b=>b.disabled=false);}
 }
 
 async function createSale(e){
