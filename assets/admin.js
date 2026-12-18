@@ -15,6 +15,15 @@ async function start(){
   $("adminLogout").addEventListener("click",logout);
   $("refreshAll").addEventListener("click",loadAll);
   $("panzzCheck")?.addEventListener("click",()=>runPanzz("health"));
+  $("providerTest")?.addEventListener("click",async()=>{
+    $("panzzNotice").textContent="Tes provider dijalankan melalui koneksi PANZZ yang sama...";
+    await runPanzz("health");
+    const source=$("panzzNotice").textContent;
+    const target=$("providerNotice");
+    target.className="admin-alert "+($("panzzNotice").classList.contains("success")?"success":"error");
+    target.textContent="Hasil tes PANZZ: "+source;
+  });
+  $("providerOpenSupplier")?.addEventListener("click",()=>showTab("supplier"));
   $("panzzProducts")?.addEventListener("click",()=>runPanzz("products"));
   $("panzzBalance")?.addEventListener("click",()=>runPanzz("balance"));
   ["supplierPriceBase","supplierResellerMarkup","supplierPublicMultiplier","supplierRounding"].forEach(id=>$(id)?.addEventListener("input",updateSupplierPricePreview));
