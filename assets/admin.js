@@ -660,7 +660,7 @@ function renderStoreOrders(){
  const next={pending_payment:["pending_verification","processing","cancelled"],pending_verification:["processing","cancelled"],processing:["cancelled"],completed:[],cancelled:[]};
  $("storeOrdersBody").innerHTML=storeOrders.length?storeOrders.map(o=>{
   const actions=(next[o.status]||[]).map(s=>'<button data-order-status="'+s+'" data-id="'+esc(o.id)+'">'+labels[s]+'</button>').join("");
-  const complete=o.status==="processing"?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + masukkan kode</button>':"";
+  const complete=o.status==="processing"?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key</button>':"";
   return '<tr><td><strong>'+esc(o.order_code)+'</strong><small>'+esc(date(o.created_at))+'</small></td><td><strong>'+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+'</small></td><td>'+esc(o.product)+'<small>'+esc(o.variant)+'</small><small>Detail: '+esc(o.account_detail||"-")+'</small></td><td>'+money(Number(o.unit_price)*Number(o.quantity))+'<small>'+esc(o.payment_method)+'</small></td><td>'+badge(o.status)+'</td><td><div class="admin-actions">'+actions+complete+'</div></td></tr>';
  }).join(""):'<tr><td colspan="6" class="admin-empty">Belum ada pesanan yang dibuat melalui toko.</td></tr>';
  $("storeOrdersBody").querySelectorAll("[data-order-status]").forEach(b=>b.addEventListener("click",async()=>{
