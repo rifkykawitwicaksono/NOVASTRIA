@@ -7,7 +7,7 @@ const date=v=>v?new Date(v).toLocaleString("id-ID",{dateStyle:"medium",timeStyle
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let activeProductGame="free fire",storeGames=[];
-let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[];
+let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[],cheatKeys=[];
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
 async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
@@ -45,6 +45,10 @@ async function start(){
   $("paymentForm").addEventListener("submit",createPayment);
   $("payoutForm").addEventListener("submit",createPayout);
   $("productForm").addEventListener("submit",saveProduct);
+  $("cheatKeyForm").addEventListener("submit",saveCheatKeys);
+  $("cheatKeyProduct").addEventListener("change",populateCheatKeyVariants);
+  $("cheatKeySearch").addEventListener("input",renderCheatKeys);
+  $("cheatKeyStatusFilter").addEventListener("change",renderCheatKeys);
   $("announcementForm").addEventListener("submit",saveAnnouncement);
   $("resetAnnouncement").addEventListener("click",resetAnnouncementForm);
 $("saleForm").addEventListener("submit",createSale);
@@ -72,7 +76,7 @@ async function loadAll(){
   notice("Memperbarui data admin...");
   const tasks=[
     ["members","admin_list_members"],["overview","admin_get_overview"],["payments","admin_list_payments"],
-    ["commissions","admin_list_commissions"],["referralProgress","admin_list_referral_reward_progress"],["referralBonusBatches","admin_list_referral_bonus_batches"],["payouts","admin_list_payouts"],["products","admin_list_products"],["sales","admin_list_sales"],["storeOrders","admin_list_store_orders"],["salesSummary","admin_get_sales_summary"],["payoutRequests","admin_list_payout_requests"],["walletDeposits","admin_list_wallet_deposits"],["allTransactions","admin_list_all_transactions"],["paymentSettings","admin_get_payment_settings"],["audit","admin_list_audit"]
+    ["commissions","admin_list_commissions"],["referralProgress","admin_list_referral_reward_progress"],["referralBonusBatches","admin_list_referral_bonus_batches"],["payouts","admin_list_payouts"],["products","admin_list_products"],["sales","admin_list_sales"],["storeOrders","admin_list_store_orders"],["salesSummary","admin_get_sales_summary"],["payoutRequests","admin_list_payout_requests"],["walletDeposits","admin_list_wallet_deposits"],["allTransactions","admin_list_all_transactions"],["cheatKeys","admin_list_cheat_keys"],["paymentSettings","admin_get_payment_settings"],["audit","admin_list_audit"]
   ];
   const results=await Promise.all(tasks.map(async ([key,fn])=>{try{return [key,await rpc(fn)];}catch(e){return [key,{__error:e.message}];}}));
   const errors=[];
@@ -93,6 +97,7 @@ async function loadAll(){
     else if(key==="payoutRequests")payoutRequests=value||[];
     else if(key==="walletDeposits")walletDeposits=value||[];
     else if(key==="allTransactions")allTransactions=value||[];
+    else if(key==="cheatKeys")cheatKeys=value||[];
     else if(key==="audit")renderAudit(value||[]);
   }
   try{
@@ -115,7 +120,7 @@ async function loadAll(){
   }catch(detailError){productDetails=new Map();productOperationalStatuses=new Map();productGames=new Map();errors.push("platform/status produk: "+detailError.message);}
   try{await loadAnnouncements();}catch(e){errors.push("pengumuman: "+e.message);}
   try{await loadMaintenanceSettings();}catch(e){errors.push("maintenance: "+e.message);}
-  renderAll();renderGameMaster();renderProductGameTabs();populateProductGameSelect();
+  renderAll();renderGameMaster();renderProductGameTabs();populateProductGameSelect();populateCheatKeyProducts();renderCheatKeys();
   if(errors.length)notice("Sebagian modul gagal dimuat: "+errors.join(" | "), "error");
   else notice("Semua modul berhasil diperbarui dari Supabase.","success");
 }
@@ -666,17 +671,63 @@ function renderStoreOrders(){
   catch(e){notice("Gagal memperbarui pesanan: "+e.message,"error");}
  }));
  $("storeOrdersBody").querySelectorAll("[data-order-complete]").forEach(b=>b.addEventListener("click",async()=>{
-  const code=prompt("Masukkan kode voucher/serial dari supplier. Kode ini akan terlihat oleh pelanggan setelah pesanan selesai:");
-  if(code===null)return;
-  if(code.trim().length<3||code.trim().length>200){notice("Kode harus berisi 3 sampai 200 karakter.","error");return;}
-  if(!confirm("Simpan kode untuk pesanan ini dan tandai sebagai Selesai? Pastikan kode benar dan belum digunakan."))return;
+  if(!confirm("Ambil key tersedia secara otomatis untuk produk dan varian pesanan ini, lalu kirim ke pelanggan? Key akan ditandai terpakai dan tidak bisa digunakan ulang."))return;
   const note=prompt("Catatan admin (opsional):")||null;
   b.disabled=true;
-  try{await rpc("admin_complete_store_order",{p_order_id:b.dataset.id,p_delivery_code:code.trim(),p_admin_note:note});await loadAll();notice("Kode tersimpan. Pesanan selesai dan kode dapat dilihat pelanggan.","success");}
-  catch(e){notice("Gagal menyimpan kode: "+e.message,"error");b.disabled=false;}
+  try{await rpc("admin_complete_store_order_from_keys",{p_order_id:b.dataset.id,p_admin_note:note});await loadAll();notice("Key berhasil dialokasikan. Pesanan selesai dan key dapat dilihat pelanggan melalui Lacak Pesanan.","success");}
+  catch(e){notice("Gagal mengirim key: "+e.message+" Pesanan tetap belum selesai dan key tidak dialokasikan jika stok kurang.","error");b.disabled=false;}
  }));
 }
 
+function populateCheatKeyProducts(){
+ const select=$("cheatKeyProduct");if(!select)return;
+ const current=select.value;
+ const names=[...new Set(products.map(p=>String(p.product||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id"));
+ select.innerHTML='<option value="">Pilih produk</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
+ if(names.includes(current))select.value=current;
+ populateCheatKeyVariants();
+}
+function populateCheatKeyVariants(){
+ const product=$("cheatKeyProduct")?.value||"",select=$("cheatKeyVariant");if(!select)return;
+ const current=select.value;
+ const variants=[...new Set(products.filter(p=>p.product===product).map(p=>String(p.variant||"").trim()).filter(Boolean))];
+ select.innerHTML='<option value="">Pilih varian</option>'+variants.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
+ if(variants.includes(current))select.value=current;
+}
+async function saveCheatKeys(event){
+ event.preventDefault();
+ const product=$("cheatKeyProduct").value,variant=$("cheatKeyVariant").value;
+ const keys=$("cheatKeyValues").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!product||!variant){notice("Pilih produk dan varian key.","error");return;}
+ if(!keys.length){notice("Masukkan minimal satu key.","error");return;}
+ if(keys.some(k=>k.length<3||k.length>500)){notice("Setiap key harus 3 sampai 500 karakter.","error");return;}
+ if(keys.length>1000){notice("Maksimal 1.000 key per proses.","error");return;}
+ const button=$("saveCheatKeys");button.disabled=true;
+ try{
+  const inserted=await rpc("admin_add_cheat_keys",{p_product:product,p_variant:variant,p_keys:keys});
+  $("cheatKeyValues").value="";
+  await loadAll();
+  notice(inserted+" key baru disimpan. "+(keys.length-inserted)+" duplikat atau baris tidak valid dilewati.","success");
+ }catch(e){notice("Gagal menyimpan key: "+e.message,"error");}
+ finally{button.disabled=false;}
+}
+function renderCheatKeys(){
+ const body=$("cheatKeysBody");if(!body)return;
+ const q=($("cheatKeySearch")?.value||"").trim().toLowerCase(),status=$("cheatKeyStatusFilter")?.value||"";
+ const list=cheatKeys.filter(k=>(!status||k.status===status)&&[k.product,k.variant,k.key_value].join(" ").toLowerCase().includes(q));
+ const counts={available:cheatKeys.filter(k=>k.status==="available").length,used:cheatKeys.filter(k=>k.status==="used").length,inactive:cheatKeys.filter(k=>k.status==="inactive").length};
+ $("cheatKeyAvailable").textContent=counts.available.toLocaleString("id-ID");
+ $("cheatKeyUsed").textContent=counts.used.toLocaleString("id-ID");
+ $("cheatKeyInactive").textContent=counts.inactive.toLocaleString("id-ID");
+ const labels={available:"Tersedia",used:"Terpakai",inactive:"Nonaktif"};
+ body.innerHTML=list.length?list.map(k=>'<tr><td>'+esc(k.product)+'</td><td>'+esc(k.variant)+'</td><td><code>'+esc(k.key_value)+'</code></td><td>'+badge(k.status==="available"?"active":k.status==="used"?"completed":"inactive")+'<small>'+labels[k.status]+'</small></td><td>'+esc(k.assigned_order_id||"-")+'</td><td>'+esc(date(k.created_at))+'</td><td>'+(k.status==="used"?"—":'<button type="button" class="admin-danger" data-delete-cheat-key="'+esc(k.id)+'">Hapus</button>')+'</td></tr>').join(""):'<tr><td colspan="7" class="admin-empty">Key tidak ditemukan.</td></tr>';
+ body.querySelectorAll("[data-delete-cheat-key]").forEach(b=>b.addEventListener("click",async()=>{
+  if(!confirm("Hapus key yang belum digunakan ini?"))return;
+  b.disabled=true;
+  try{await rpc("admin_delete_cheat_key",{p_key_id:b.dataset.deleteCheatKey});await loadAll();notice("Key berhasil dihapus.","success");}
+  catch(e){notice("Gagal menghapus key: "+e.message,"error");b.disabled=false;}
+ }));
+}
 function updateSupplierPricePreview(){
   const base=Math.max(0,Number($("supplierPriceBase")?.value||0));
   const enteredMarkup=Math.max(0,Number($("supplierResellerMarkup")?.value||2000));
