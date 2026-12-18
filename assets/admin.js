@@ -647,11 +647,13 @@ function renderStoreOrders(){
 
 function updateSupplierPricePreview(){
   const base=Math.max(0,Number($("supplierPriceBase")?.value||0));
-  const markup=Math.max(0,Number($("supplierResellerMarkup")?.value||0));
-  const multiplier=Math.max(1,Number($("supplierPublicMultiplier")?.value||1));
-  const step=Math.max(1,Number($("supplierRounding")?.value||1));
-  const reseller=base+markup;
+  const enteredMarkup=Math.max(0,Number($("supplierResellerMarkup")?.value||2000));
+  const markup=Math.max(2000,enteredMarkup);
+  const multiplier=1.5;
+  const step=1000;
+  const reseller=Math.ceil((base+markup)/step)*step;
   const general=Math.ceil((reseller*multiplier)/step)*step;
+  if($("supplierResellerMarkup")&&enteredMarkup<2000)$("supplierResellerMarkup").value=2000;
   if($("supplierResellerPreview"))$("supplierResellerPreview").textContent=money(reseller);
   if($("supplierPublicPreview"))$("supplierPublicPreview").textContent=money(general);
 }
