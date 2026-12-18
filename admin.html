@@ -42,6 +42,7 @@
       <button class="admin-nav" data-tab="commissions"><span>↗</span> Referral & Komisi</button>
       <button class="admin-nav" data-tab="products"><span>▤</span> Produk & Harga</button><button class="admin-nav" data-tab="announcements"><span>◉</span> Running Text</button><button class="admin-nav" data-tab="sales"><span>▧</span> Penjualan</button><button class="admin-nav" data-tab="provider"><span>◇</span> Manajemen Provider</button><button class="admin-nav" data-tab="supplier"><span>⇄</span> Manajemen Supplier</button><button class="admin-nav" data-tab="orders"><span>⌕</span> Lacak Pesanan</button><button class="admin-nav" data-tab="requests"><span>⇩</span> Pengajuan Komisi</button><button class="admin-nav" data-tab="wallet"><span>◈</span> Deposit Saldo</button>
       <button class="admin-nav" data-tab="payment-settings"><span>▣</span> Pengaturan Pembayaran</button>
+      <button class="admin-nav" data-tab="maintenance"><span>⚙</span> Mode Maintenance</button>
       <button class="admin-nav" data-tab="transactions"><span>▤</span> Semua Transaksi</button><button class="admin-nav" data-tab="reports"><span>▥</span> Laporan</button>
       <button class="admin-nav" data-tab="audit"><span>◷</span> Aktivitas Admin</button>
     </aside>
@@ -205,6 +206,18 @@
       <div style="flex-basis:100%"><button class="btn admin-primary" type="submit">Simpan pengaturan DANA</button></div>
     </form>
     <div id="paymentSettingsStatus" class="admin-alert">Memuat pengaturan pembayaran...</div>
+  </div>
+</section>
+<section class="admin-section" id="tab-maintenance" hidden>
+  <div class="admin-card"><h2>Mode Maintenance Website</h2>
+    <p class="admin-muted">Aktifkan untuk menampilkan halaman maintenance kepada pengunjung. Halaman Admin tetap dapat diakses melalui /admin.html. Perubahan berlaku tanpa deploy ulang setelah disimpan.</p>
+    <form id="maintenanceForm" class="admin-form-grid">
+      <label class="admin-check" style="flex-basis:100%"><input id="maintenanceEnabled" type="checkbox"> Aktifkan Mode Maintenance</label>
+      <label style="flex-basis:100%">Pesan untuk pengunjung<textarea id="maintenanceMessage" maxlength="500" rows="3" placeholder="Website sedang dalam pemeliharaan. Silakan kembali beberapa saat lagi."></textarea></label>
+      <div style="flex-basis:100%"><button class="btn admin-primary" id="saveMaintenance" type="submit">Simpan Pengaturan Maintenance</button></div>
+    </form>
+    <div id="maintenanceStatus" class="admin-alert">Memuat status maintenance...</div>
+    <p class="admin-muted">Halaman publik: <a href="/maintenance.html" target="_blank" rel="noopener">Lihat tampilan maintenance</a>.</p>
   </div>
 </section>
 <section class="admin-section" id="tab-requests" hidden><div class="admin-card"><h2>Pengajuan Pencairan Komisi</h2><p class="admin-muted">Setujui atau tolak permintaan anggota. Persetujuan bukan bukti transfer. Setelah transfer manual, catat di Riwayat Pencairan pada tab Referral & Komisi.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Anggota</th><th>Nominal</th><th>Tujuan</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="requestsBody"><tr><td colspan="6" class="admin-empty">Memuat...</td></tr></tbody></table></div></div></section>
