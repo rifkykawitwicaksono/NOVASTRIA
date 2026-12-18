@@ -657,7 +657,7 @@ function renderSales(){
 }
 function renderStoreOrders(){
  const labels={pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"};
- const next={pending_payment:["pending_verification","processing","cancelled"],pending_verification:["processing","cancelled"],processing:["cancelled"],completed:[],cancelled:[]};
+ const next={pending_payment:["pending_verification","cancelled"],pending_verification:["processing","cancelled"],processing:["cancelled"],completed:[],cancelled:[]};
  $("storeOrdersBody").innerHTML=storeOrders.length?storeOrders.map(o=>{
   const actions=(next[o.status]||[]).map(s=>'<button data-order-status="'+s+'" data-id="'+esc(o.id)+'">'+labels[s]+'</button>').join("");
   const complete=o.status==="processing"?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key</button>':"";
