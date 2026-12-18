@@ -691,12 +691,14 @@ async function syncPanzzCatalog(items){
   if(supplierError)throw supplierError;
   const {data:existingProducts,error:productsError}=await db.from("store_products").select("id,product,variant,public_price,reseller_price,in_stock,is_active,sort_order,is_recommended");
   if(productsError)throw productsError;
-  const supplierByVariant=new Map((existingSupplier||[]).filter(x=>x.supplier_variant_id).map(x=>[String(x.supplier_variant_id),x]));
+  const supplierKey=(productId,variantId)=>String(productId??"")+"::"+String(variantId??"");
+  const supplierByVariant=new Map((existingSupplier||[]).filter(x=>x.supplier_variant_id).map(x=>[supplierKey(x.supplier_product_id,x.supplier_variant_id),x]));
   const productById=new Map((existingProducts||[]).map(x=>[x.id,x]));
   const productByName=new Map((existingProducts||[]).map(x=>[x.product+"\u0000"+x.variant,x]));
   let inserted=0,updated=0;
   for(const row of rows){
-    let supplier=supplierByVariant.get(row.supplier_variant_id);
+    const mappingKey=supplierKey(row.supplier_product_id,row.supplier_variant_id);
+    let supplier=supplierByVariant.get(mappingKey);
     let product=supplier?productById.get(supplier.store_product_id):null;
     if(!product)product=productByName.get(row.product+"\u0000"+row.variant)||null;
     if(!product){
@@ -717,7 +719,7 @@ async function syncPanzzCatalog(items){
     };
     const {error}=await db.from("store_product_supplier_data").upsert(payload,{onConflict:"store_product_id"});
     if(error)throw error;
-    supplierByVariant.set(row.supplier_variant_id,payload);
+    supplierByVariant.set(mappingKey,payload);
   }
   await loadAll();
   return {total:rows.length,inserted,updated};
