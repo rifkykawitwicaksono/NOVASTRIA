@@ -93,7 +93,7 @@ begin
   end if;
   update public.store_cheat_keys set status='used',assigned_order_id=v_order.id,used_at=now()
     where id=any(v_key_ids);
-  select string_agg(k.key_value,E'\\n' order by k.created_at,k.id) into v_delivery
+  select string_agg(k.key_value,E'\n' order by k.created_at,k.id) into v_delivery
     from public.store_cheat_keys k where k.id=any(v_key_ids);
   update public.store_orders set delivery_code=v_delivery,status='completed',
     admin_note=nullif(trim(coalesce(p_admin_note,'')),''),
@@ -103,10 +103,10 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_list_cheat_keys() from public;
-revoke all on function public.admin_add_cheat_keys(text,text,text[]) from public;
-revoke all on function public.admin_delete_cheat_key(uuid) from public;
-revoke all on function public.admin_complete_store_order_from_keys(uuid,text) from public;
+revoke all on function public.admin_list_cheat_keys() from public, anon;
+revoke all on function public.admin_add_cheat_keys(text,text,text[]) from public, anon;
+revoke all on function public.admin_delete_cheat_key(uuid) from public, anon;
+revoke all on function public.admin_complete_store_order_from_keys(uuid,text) from public, anon;
 grant execute on function public.admin_list_cheat_keys() to authenticated;
 grant execute on function public.admin_add_cheat_keys(text,text,text[]) to authenticated;
 grant execute on function public.admin_delete_cheat_key(uuid) to authenticated;
