@@ -15,8 +15,9 @@ CREATE TABLE IF NOT EXISTS public.store_product_supplier_data (
   synced_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS store_product_supplier_variant_unique
-  ON public.store_product_supplier_data(supplier_code, supplier_variant_id)
+DROP INDEX IF EXISTS public.store_product_supplier_variant_unique;
+CREATE UNIQUE INDEX store_product_supplier_variant_unique
+  ON public.store_product_supplier_data(supplier_code, supplier_product_id, supplier_variant_id)
   WHERE supplier_variant_id IS NOT NULL;
 ALTER TABLE public.store_product_supplier_data ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.store_product_supplier_data FROM anon, authenticated;
