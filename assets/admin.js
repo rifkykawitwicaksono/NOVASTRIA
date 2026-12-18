@@ -192,9 +192,7 @@ function renderMemberOptions(){
   const options=members.map(m=>'<option value="'+esc(m.id)+'">'+esc((m.full_name||m.email)+" — "+m.email)+'</option>').join("");
   $("paymentUser").innerHTML='<option value="">Pilih anggota</option>'+options;
   const balances=new Map();
-  commissions.forEach(c=>balances.set(c.referrer_id,(balances.get(c.referrer_id)||0)+Number(c.amount||0)));
-  payouts.filter(p=>p.status==="paid").forEach(p=>balances.set(p.user_id,(balances.get(p.user_id)||0)-Number(p.amount||0)));
-  payoutRequests.filter(r=>["pending","approved"].includes(r.status)).forEach(r=>balances.set(r.user_id,(balances.get(r.user_id)||0)-Number(r.amount||0)));
+  referralProgress.forEach(p=>balances.set(p.referrer_id,Math.max(balances.get(p.referrer_id)||0,Number(p.available_balance||0))));
   const payees=[...balances].filter(([,v])=>v>0).map(([id,v])=>{const m=members.find(x=>x.id===id);return m?'<option value="'+esc(id)+'">'+esc((m.full_name||m.email)+" — tersedia "+money(v))+'</option>':"";}).join("");
   $("payoutUser").innerHTML='<option value="">Pilih penerima komisi</option>'+payees;
   $("saleUser").innerHTML='<option value="">Pelanggan umum</option>'+members.map(m=>'<option value="'+esc(m.id)+'">'+esc((m.full_name||m.email)+" — "+m.email)+'</option>').join("");
@@ -223,7 +221,7 @@ function renderPayments(){
 }
 async function reviewPayment(id,decision){
   const verb=decision==="verified"?"VERIFIKASI":"TOLAK";
-  if(!confirm("Yakin "+verb+" pembayaran ini? "+(decision==="verified"?"Membership akan diaktifkan dan komisi referral dapat dibuat otomatis.":"Status pembayaran menjadi ditolak.")))return;
+  if(!confirm("Yakin "+verb+" pembayaran ini? "+(decision==="verified"?"Membership akan diaktifkan. Progress bonus referral dihitung sesuai jalur dan transaksi yang memenuhi syarat.":"Status pembayaran menjadi ditolak.")))return;
   const notes=prompt("Catatan admin (opsional):")||null;
   try{await rpc("admin_review_payment",{p_payment_id:id,p_decision:decision,p_notes:notes});await loadAll();notice("Pembayaran berhasil diproses: "+decision+".","success");}
   catch(e){notice("Gagal memproses pembayaran: "+e.message,"error");}
@@ -235,13 +233,15 @@ function renderReferralRewards(){
   const progressBody=$("referralProgressBody");
   if(progressBody){
     progressBody.innerHTML=referralProgress.length?referralProgress.map(p=>{
-      const current=Math.max(0,Math.min(14,Number(p.current_progress||0)));
-      return '<tr><td><strong>'+esc(p.full_name||"-")+'</strong><small>'+esc(p.email)+'</small></td><td>'+Number(p.qualified_total||0).toLocaleString("id-ID")+'</td><td>'+current+'/15 <small>Kurang '+Math.max(0,Number(p.next_batch_remaining||15))+' orang</small></td><td>'+Number(p.batch_count||0).toLocaleString("id-ID")+'</td><td>'+money(p.operating_reserve_total)+'</td><td>'+money(p.available_balance)+'</td><td>'+badge(p.is_blocked?"blocked":"active")+'</td></tr>';
-    }).join(""):'<tr><td colspan="7" class="admin-empty">Belum ada referral langsung yang tervalidasi.</td></tr>';
+      const threshold=Number(p.threshold|| (p.referral_path==="reseller"?15:30));
+      const current=Math.max(0,Math.min(threshold-1,Number(p.current_progress||0)));
+      const path=p.referral_path==="reseller"?"Reseller":"Pelanggan";
+      return '<tr><td><strong>'+esc(p.full_name||"-")+'</strong><small>'+esc(p.email)+'</small></td><td>'+path+'</td><td>'+Number(p.qualified_total||0).toLocaleString("id-ID")+'</td><td>'+current+'/'+threshold+' <small>Kurang '+Math.max(0,Number(p.next_batch_remaining||threshold))+' orang</small></td><td>'+Number(p.batch_count||0).toLocaleString("id-ID")+'</td><td>'+money(p.bonus_total)+'</td><td>'+money(p.available_balance)+'</td><td>'+badge(p.is_blocked?"blocked":"active")+'</td></tr>';
+    }).join(""):'<tr><td colspan="8" class="admin-empty">Belum ada referral yang memenuhi kriteria transaksi.</td></tr>';
   }
   const batchesBody=$("referralBonusBatchesBody");
   if(batchesBody){
-    batchesBody.innerHTML=referralBonusBatches.length?referralBonusBatches.map(b=>'<tr><td><strong>'+esc(b.full_name||"-")+'</strong><small>'+esc(b.email)+'</small></td><td>#'+Number(b.batch_number)+'</td><td>'+Number(b.referral_count)+'</td><td>'+money(b.gross_amount)+'</td><td>'+money(b.operating_reserve)+'</td><td>'+money(b.net_amount)+'</td><td>'+esc(date(b.created_at))+'</td></tr>').join(""):'<tr><td colspan="7" class="admin-empty">Belum ada kelompok bonus referral.</td></tr>';
+    batchesBody.innerHTML=referralBonusBatches.length?referralBonusBatches.map(b=>'<tr><td><strong>'+esc(b.full_name||"-")+'</strong><small>'+esc(b.email)+'</small></td><td>'+ (b.referral_path==="reseller"?"Reseller":"Pelanggan") +'</td><td>#'+Number(b.batch_number)+'</td><td>'+Number(b.referral_count)+'</td><td>'+money(b.bonus_amount)+'</td><td>'+esc(date(b.created_at))+'</td></tr>').join(""):'<tr><td colspan="6" class="admin-empty">Belum ada kelompok bonus referral.</td></tr>';
   }
 }
 async function createPayout(e){
