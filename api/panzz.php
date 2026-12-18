@@ -47,9 +47,9 @@ function httpJson(string $url, array $headers, ?array $body = null): array {
 }
 
 try {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-        header('Allow: POST');
-        respond(405, ['ok' => false, 'message' => 'Gunakan POST.']);
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        respond(405, ['ok' => false, 'message' => 'Gunakan GET untuk pemeriksaan PANZZ.']);
     }
 
     $configPath = '/home/rymmbvlc/panzz-config.php';
@@ -89,10 +89,7 @@ try {
         respond(403, ['ok' => false, 'message' => 'Akses ditolak. Silakan login sebagai admin DUKUN CHEAT.']);
     }
 
-    $input = json_decode(file_get_contents('php://input') ?: '{}', true);
-    if (!is_array($input)) {
-        respond(400, ['ok' => false, 'message' => 'Format permintaan tidak valid.']);
-    }
+    $input = $_GET;
     $action = (string)($input['action'] ?? '');
     $base = rtrim((string)$config['api_base'], '/');
     $headers = [
