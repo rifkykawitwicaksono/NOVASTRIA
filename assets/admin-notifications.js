@@ -91,28 +91,12 @@ async function unlockAudio(){
   }
  }catch(e){console.warn("Audio menunggu interaksi browser",e);}
 }
-async function addSoundControl(){
- const row=document.querySelector(".admin-head .admin-row");
- if(!row||$("adminSoundToggle"))return;
- const button=document.createElement("button");
- button.type="button";button.id="adminSoundToggle";button.className="btn btn-outline";
- button.textContent="Aktifkan Suara Notifikasi";
- button.title="Klik sekali untuk mengizinkan suara notifikasi pesanan oleh browser.";
- button.addEventListener("click",async()=>{
-  await unlockAudio();
-  if(audioUnlocked){soundOn=true;playAlert();button.textContent="Suara Notifikasi: Aktif";button.classList.add("admin-primary");}
-  else{button.textContent="Browser Memblokir Suara";}
- });
- row.prepend(button);
-}
-function boot(){
- addSoundControl();
+async function boot(){
  if(!window.supabase?.createClient)return;
  // Suara aktif otomatis. Browser mewajibkan satu interaksi pengguna sebelum audio diputar.
  document.addEventListener("pointerdown",unlockAudio,true);
  document.addEventListener("keydown",unlockAudio,true);
  document.addEventListener("touchstart",unlockAudio,true);
- addSoundControl();
  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  // Tunggu sesi dan pemeriksaan admin pada halaman utama selesai.
  for(let i=0;i<20;i++){
