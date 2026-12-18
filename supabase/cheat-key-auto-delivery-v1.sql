@@ -112,3 +112,10 @@ grant execute on function public.admin_add_cheat_keys(text,text,text[]) to authe
 grant execute on function public.admin_delete_cheat_key(uuid) to authenticated;
 grant execute on function public.admin_complete_store_order_from_keys(uuid,text) to authenticated;
 notify pgrst,'reload schema';
+
+-- Support orders containing multiple keys (up to 20 items, max 500 chars each).
+alter table public.store_orders drop constraint if exists store_orders_delivery_code_length_check;
+alter table public.store_orders add constraint store_orders_delivery_code_length_check
+  check (delivery_code is null or length(trim(delivery_code)) between 1 and 12000);
+alter table public.store_cheat_keys add constraint store_cheat_keys_key_length_check
+  check (length(trim(key_value)) between 3 and 500);
