@@ -172,12 +172,16 @@ function renderStats(){
   $("statPending").textContent=overview.pending_payments??payments.filter(p=>p.status==="pending").length;
   // Tampilan sementara: pendapatan membership terverifikasi ditampilkan Rp0. Data database tidak diubah.
   $("statRevenue").textContent=money(0);
-  $("statCommission").textContent=money(overview.available_commission);
+  const availableByMember=new Map();
+  referralProgress.forEach(p=>availableByMember.set(p.referrer_id,Math.max(availableByMember.get(p.referrer_id)||0,Number(p.available_balance||0))));
+  const totalAvailable=[...availableByMember.values()].reduce((sum,value)=>sum+value,0);
+  const totalBonus=referralBonusBatches.reduce((sum,b)=>sum+Number(b.bonus_amount||0),0);
+  $("statCommission").textContent=money(totalAvailable);
   $("statPayout").textContent=money(overview.paid_commission);
-  $("statReferralBatches").textContent=Number(overview.referral_bonus_batches||0).toLocaleString("id-ID");
-  $("statReferralReserve").textContent=money(overview.referral_operating_reserve||0);
+  $("statReferralBatches").textContent=referralBonusBatches.length.toLocaleString("id-ID");
+  $("statReferralReserve").textContent=money(totalBonus);
   $("statProducts").textContent=products.filter(p=>p.is_active).length;
-  $("dashboardSummary").textContent="Saat ini terdapat "+members.length+" profil anggota, "+payments.filter(p=>p.status==="pending").length+" pembayaran menunggu verifikasi, "+Number(overview.referral_bonus_batches||0)+" kelompok bonus referral terbentuk dengan alokasi kas operasional "+money(overview.referral_operating_reserve||0)+", serta "+products.length+" produk katalog. Periksa bukti pembayaran sebelum melakukan verifikasi.";
+  $("dashboardSummary").textContent="Saat ini terdapat "+members.length+" profil anggota, "+payments.filter(p=>p.status==="pending").length+" pembayaran menunggu verifikasi, "+referralBonusBatches.length+" kelompok bonus referral telah terbentuk dengan total bonus bersih "+money(totalBonus)+", serta "+products.length+" produk katalog. Periksa bukti pembayaran sebelum melakukan verifikasi.";
 }
 function renderMembers(){
   const q=$("memberSearch").value.trim().toLowerCase(),filter=$("memberFilter").value;
