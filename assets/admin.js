@@ -622,10 +622,10 @@ async function runPanzz(action){
   try{
     const {data,error}=await db.auth.getSession();
     if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Silakan login ulang.");
-    const response=await fetch("api/panzz.php",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},
-      body:JSON.stringify({action})
+    const response=await fetch("api/panzz.php?action="+encodeURIComponent(action),{
+      method:"GET",
+      headers:{"Authorization":"Bearer "+data.session.access_token},
+      cache:"no-store"
     });
     const rawResponse=await response.text();
     let result;
