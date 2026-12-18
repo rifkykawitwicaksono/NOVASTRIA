@@ -1,7 +1,7 @@
 (()=> {
 "use strict";
-const SUPABASE_URL="https://tuwthcllamszebhizayk.supabase.co";
-const SUPABASE_KEY="sb_publishable_SOt1_Iz0mSjIuX6FrddpjQ_h_cpHjpM";
+const SUPABASE_URL="https://elnogtjicbnnvmtdkvyl.supabase.co";
+const SUPABASE_KEY="sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN";
 const $=id=>document.getElementById(id);
 let client=null, audio=null, soundOn=true, baseline=null, polling=false, audioUnlocked=false;
 const sources=[
