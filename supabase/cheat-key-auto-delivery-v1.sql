@@ -119,3 +119,47 @@ alter table public.store_orders add constraint store_orders_delivery_code_length
   check (delivery_code is null or length(trim(delivery_code)) between 1 and 12000);
 alter table public.store_cheat_keys add constraint store_cheat_keys_key_length_check
   check (length(trim(key_value)) between 3 and 500);
+
+-- Require the manual payment verification stage before changing an order to processing.
+create or replace function public.admin_update_store_order(
+  p_order_id uuid,
+  p_status text,
+  p_admin_note text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  o public.store_orders%rowtype;
+begin
+  if not public.is_novastria_admin() then raise exception 'Akses admin diperlukan'; end if;
+  if p_status not in ('pending_payment','pending_verification','processing','completed','cancelled') then
+    raise exception 'Status pesanan tidak valid';
+  end if;
+  if p_status = 'completed' then
+    raise exception 'Pesanan hanya dapat diselesaikan setelah key dialokasikan atau kode voucher dimasukkan';
+  end if;
+  select * into o from public.store_orders where id=p_order_id for update;
+  if not found then raise exception 'Pesanan tidak ditemukan'; end if;
+  if o.status in ('completed','cancelled') and o.status<>p_status then
+    raise exception 'Pesanan selesai/dibatalkan tidak dapat diubah lagi';
+  end if;
+  if p_status='processing' and o.status<>'pending_verification' then
+    raise exception 'Pesanan harus berstatus Menunggu verifikasi sebelum diproses';
+  end if;
+  if p_status='cancelled' and o.payment_method='Saldo reseller' then
+    insert into public.wallet_transactions(user_id,direction,transaction_type,amount,description,store_order_id,created_by)
+    select wt.user_id,'credit','refund',wt.amount,'Pengembalian saldo pesanan '||o.order_code,o.id,auth.uid()
+    from public.wallet_transactions wt
+    where wt.store_order_id=o.id and wt.transaction_type='purchase'
+    on conflict (store_order_id,transaction_type) where store_order_id is not null do nothing;
+  end if;
+  update public.store_orders set status=p_status,admin_note=nullif(trim(coalesce(p_admin_note,'')),''),updated_at=now() where id=o.id;
+  perform public.novastria_admin_log('store_order_'||p_status,'store_order',o.id::text,jsonb_build_object('status',p_status));
+end;
+$function$;
+revoke all on function public.admin_update_store_order(uuid,text,text) from public, anon;
+grant execute on function public.admin_update_store_order(uuid,text,text) to authenticated;
+notify pgrst,'reload schema';
