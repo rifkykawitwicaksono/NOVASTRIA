@@ -49,6 +49,7 @@ async function start(){
   $("resetAnnouncement").addEventListener("click",resetAnnouncementForm);
 $("saleForm").addEventListener("submit",createSale);
   $("paymentSettingsForm").addEventListener("submit",savePaymentSettings);
+  $("maintenanceForm").addEventListener("submit",saveMaintenanceSettings);
   $("resetProduct").addEventListener("click",resetProductForm);
   $("initializeProductDetails").addEventListener("click",initializeExistingProductDetails);
   $("autoFillProductContent").addEventListener("click",autoFillProductContent);
@@ -113,12 +114,43 @@ async function loadAll(){
     productDetails=new Map((detailRows||[]).map(d=>[d.product,d.platform||""]));productOperationalStatuses=new Map((detailRows||[]).map(d=>[d.product,d.operational_status||"unknown"]));productGames=new Map((detailRows||[]).map(d=>[d.product,d.game||"Free Fire"]));
   }catch(detailError){productDetails=new Map();productOperationalStatuses=new Map();productGames=new Map();errors.push("platform/status produk: "+detailError.message);}
   try{await loadAnnouncements();}catch(e){errors.push("pengumuman: "+e.message);}
+  try{await loadMaintenanceSettings();}catch(e){errors.push("maintenance: "+e.message);}
   renderAll();renderGameMaster();renderProductGameTabs();populateProductGameSelect();
   if(errors.length)notice("Sebagian modul gagal dimuat: "+errors.join(" | "), "error");
   else notice("Semua modul berhasil diperbarui dari Supabase.","success");
 }
 function renderAll(){renderAnnouncements();renderStats();renderMembers();renderMemberOptions();renderPayments();renderCommissions();renderReferralRewards();renderPayouts();renderProducts();renderSales();renderStoreOrders();renderPayoutRequests();renderWalletDeposits();renderAllTransactions();renderReports();}
 
+async function loadMaintenanceSettings(){
+  const {data,error}=await db.from("site_maintenance").select("enabled,message,updated_at").eq("id",1).single();
+  if(error)throw error;
+  $("maintenanceEnabled").checked=!!data.enabled;
+  $("maintenanceMessage").value=data.message||"Website sedang dalam pemeliharaan. Silakan kembali beberapa saat lagi.";
+  $("maintenanceStatus").className="admin-alert "+(data.enabled?"error":"success");
+  $("maintenanceStatus").textContent=(data.enabled?"MAINTENANCE AKTIF":"WEBSITE NORMAL")+" · Terakhir diubah: "+date(data.updated_at);
+}
+async function saveMaintenanceSettings(event){
+  event.preventDefault();
+  const enabled=$("maintenanceEnabled").checked;
+  const message=$("maintenanceMessage").value.trim()||"Website sedang dalam pemeliharaan. Silakan kembali beberapa saat lagi.";
+  if(enabled&&!confirm("Aktifkan maintenance untuk semua pengunjung? Website publik akan menampilkan halaman maintenance."))return;
+  if(!enabled&&!confirm("Nonaktifkan maintenance dan tampilkan kembali toko kepada pengunjung?"))return;
+  const button=$("saveMaintenance");button.disabled=true;button.textContent="Menyimpan...";
+  try{
+    const {data:userData}=await db.auth.getUser();
+    const {data,error}=await db.from("site_maintenance").update({enabled,message,updated_at:new Date().toISOString(),updated_by:userData?.user?.id||null}).eq("id",1).select("enabled,message,updated_at").single();
+    if(error)throw error;
+    $("maintenanceEnabled").checked=!!data.enabled;
+    $("maintenanceMessage").value=data.message||message;
+    $("maintenanceStatus").className="admin-alert success";
+    $("maintenanceStatus").textContent=(data.enabled?"MAINTENANCE AKTIF":"WEBSITE NORMAL")+" · Pengaturan berhasil disimpan. Perubahan publik berlaku tanpa deploy ulang.";
+    notice("Pengaturan maintenance berhasil diperbarui.","success");
+  }catch(error){
+    $("maintenanceStatus").className="admin-alert error";
+    $("maintenanceStatus").textContent="Gagal menyimpan: "+error.message;
+    notice("Gagal menyimpan pengaturan maintenance: "+error.message,"error");
+  }finally{button.disabled=false;button.textContent="Simpan Pengaturan Maintenance";}
+}
 async function loadAnnouncements(){
   const {data,error}=await db.from("site_announcements").select("id,message,is_active,sort_order,created_at,updated_at").order("sort_order").order("created_at");
   if(error)throw error;
