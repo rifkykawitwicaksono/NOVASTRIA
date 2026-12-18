@@ -16,7 +16,6 @@ async function start(){
   $("refreshAll").addEventListener("click",loadAll);
   $("panzzCheck")?.addEventListener("click",()=>runPanzz("health"));
   $("providerTest")?.addEventListener("click",async()=>{
-    showTab("supplier");
     $("panzzNotice").textContent="Tes provider dijalankan melalui koneksi PANZZ yang sama...";
     await runPanzz("health");
     const source=$("panzzNotice").textContent;
