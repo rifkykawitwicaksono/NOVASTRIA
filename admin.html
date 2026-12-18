@@ -38,7 +38,7 @@
       <button class="admin-nav" data-tab="members"><span>♙</span> Anggota</button>
       <button class="admin-nav" data-tab="payments"><span>▣</span> Pembayaran</button>
       <button class="admin-nav" data-tab="commissions"><span>↗</span> Referral & Komisi</button>
-      <button class="admin-nav" data-tab="products"><span>▤</span> Produk & Harga</button><button class="admin-nav" data-tab="announcements"><span>◉</span> Running Text</button><button class="admin-nav" data-tab="sales"><span>▧</span> Penjualan</button><button class="admin-nav" data-tab="orders"><span>⌕</span> Lacak Pesanan</button><button class="admin-nav" data-tab="requests"><span>⇩</span> Pengajuan Komisi</button><button class="admin-nav" data-tab="wallet"><span>◈</span> Deposit Saldo</button>\n      <button class="admin-nav" data-tab="payment-settings"><span>▣</span> Pengaturan Pembayaran</button>
+      <button class="admin-nav" data-tab="products"><span>▤</span> Produk & Harga</button><button class="admin-nav" data-tab="announcements"><span>◉</span> Running Text</button><button class="admin-nav" data-tab="sales"><span>▧</span> Penjualan</button><button class="admin-nav" data-tab="supplier"><span>⇄</span> Manajemen Supplier</button><button class="admin-nav" data-tab="orders"><span>⌕</span> Lacak Pesanan</button><button class="admin-nav" data-tab="requests"><span>⇩</span> Pengajuan Komisi</button><button class="admin-nav" data-tab="wallet"><span>◈</span> Deposit Saldo</button>\n      <button class="admin-nav" data-tab="payment-settings"><span>▣</span> Pengaturan Pembayaran</button>
       <button class="admin-nav" data-tab="transactions"><span>▤</span> Semua Transaksi</button><button class="admin-nav" data-tab="reports"><span>▥</span> Laporan</button>
       <button class="admin-nav" data-tab="audit"><span>◷</span> Aktivitas Admin</button>
     </aside>
@@ -162,8 +162,20 @@
 <label>Metode pembayaran<input id="saleMethod"></label><label>Referensi pembayaran<input id="saleReference"></label><label>Catatan<textarea id="saleNotes"></textarea></label>
 <button class="btn admin-primary" type="submit">Simpan penjualan</button></form></div>
 <div class="admin-card"><h2>Riwayat Penjualan</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Pelanggan</th><th>Produk</th><th>Jumlah</th><th>Harga jual</th><th>Modal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="salesBody"><tr><td colspan="7" class="admin-empty">Memuat...</td></tr></tbody></table></div></div></section>
+<section class="admin-section" id="tab-supplier" hidden>
+  <div class="admin-card"><h2>1. Koneksi Supplier</h2><p class="admin-muted">Memeriksa koneksi server ke PANZZ STORE. API Key tetap berada di server dan tidak ditampilkan di browser.</p><div class="admin-toolbar"><button class="btn admin-primary" id="panzzCheck" type="button">Tes koneksi</button></div><div id="panzzNotice" class="admin-alert">Belum ada pemeriksaan koneksi.</div></div>
+  <div class="admin-card"><h2>2. Saldo Supplier</h2><p class="admin-muted">Saldo ditampilkan dari endpoint saldo PANZZ saat tombol pemeriksaan koneksi dijalankan. Angka tidak dibuat atau ditebak.</p><div class="admin-toolbar"><button class="btn btn-outline" id="panzzBalance" type="button">Perbarui saldo</button></div><div class="admin-alert">Saldo akan muncul pada hasil pemeriksaan koneksi di atas.</div></div>
+  <div class="admin-card"><h2>3. Sinkronisasi Produk</h2><p class="admin-muted">Mengambil daftar produk dan varian dari PANZZ untuk diperiksa. Tahap ini hanya membaca katalog; belum mengubah katalog toko DUKUN CHEAT.</p><div class="admin-toolbar"><button class="btn admin-primary" id="panzzProducts" type="button">Muat produk PANZZ</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk / ID</th><th>Varian</th><th>Harga PANZZ</th><th>Stok</th><th>Status</th></tr></thead><tbody id="panzzProductsBody"><tr><td colspan="5" class="admin-empty">Klik Muat produk PANZZ untuk melihat katalog supplier.</td></tr></tbody></table></div></div>
+  <div class="admin-card"><h2>4. Pengaturan Harga (Simulasi)</h2><p class="admin-muted">Atur angka untuk melihat simulasi harga reseller dan pelanggan umum. Belum disimpan ke database dan belum mengubah harga toko.</p><div class="admin-form-grid">
+    <label>Harga acuan PANZZ (Rp)<input id="supplierPriceBase" type="number" min="0" value="1100"></label>
+    <label>Tambahan harga reseller (Rp)<input id="supplierResellerMarkup" type="number" min="0" value="2000"></label>
+    <label>Pengali harga umum<input id="supplierPublicMultiplier" type="number" min="1" step="0.01" value="1.5"></label>
+    <label>Pembulatan harga umum (Rp)<select id="supplierRounding"><option value="1000">Ke atas Rp1.000</option><option value="500">Ke atas Rp500</option><option value="1">Tanpa pembulatan</option></select></label>
+  </div><div class="admin-stats"><div class="admin-stat"><span>Harga reseller simulasi</span><strong id="supplierResellerPreview">Rp3.100</strong></div><div class="admin-stat"><span>Harga umum simulasi</span><strong id="supplierPublicPreview">Rp5.000</strong></div></div><button class="btn btn-outline" id="supplierPriceReset" type="button">Reset simulasi</button></div>
+  <div class="admin-card"><h2>5. Riwayat Transaksi Supplier</h2><p class="admin-muted">Riwayat akan ditampilkan setelah sistem pencatatan pesanan supplier dibuat. Saat ini belum ada pesanan supplier yang dikirim dari panel ini.</p><div class="admin-alert">Aman: tidak ada order supplier otomatis yang dibuat. Pesanan pelanggan umum tetap harus menunggu verifikasi pembayaran admin.</div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ID Supplier</th><th>ID DUKUN CHEAT</th><th>Produk</th><th>Modal</th><th>Status</th><th>Waktu</th></tr></thead><tbody><tr><td colspan="6" class="admin-empty">Belum ada transaksi supplier.</td></tr></tbody></table></div></div>
+</section>
 <section class="admin-section" id="tab-orders" hidden>
-  <div class="admin-card"><h2>Koneksi PANZZ STORE</h2><p class="admin-muted">Tes koneksi, cek saldo supplier, dan ambil katalog produk. API key hanya dibaca server dan tidak dikirim ke browser.</p><div class="admin-toolbar"><button class="btn admin-primary" id="panzzCheck" type="button">Tes koneksi & cek saldo</button><button class="btn btn-outline" id="panzzProducts" type="button">Muat produk PANZZ</button></div><div id="panzzNotice" class="admin-alert">Belum ada pemeriksaan koneksi.</div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk / ID</th><th>Varian</th><th>Harga reseller</th><th>Stok</th><th>Status</th></tr></thead><tbody id="panzzProductsBody"><tr><td colspan="5" class="admin-empty">Klik Muat produk PANZZ untuk melihat katalog supplier.</td></tr></tbody></table></div></div>
+  
   <div class="admin-card"><h2>Pesanan pelanggan</h2><p class="admin-muted">Cari kode RKW, periksa pembayaran, lalu perbarui status pesanan. Perubahan status langsung terlihat pada halaman Lacak Pesanan.</p>
   <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Kode / Waktu</th><th>Pelanggan</th><th>Produk / Detail</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="storeOrdersBody"><tr><td colspan="6" class="admin-empty">Memuat...</td></tr></tbody></table></div></div>
 </section>
@@ -206,6 +218,6 @@
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=panzz-connection-v1"></script>
+<script src="assets/admin.js?v=supplier-panel-draft-v1"></script>
 <script src="assets/admin-notifications.js?v=audio-alert-v1"></script>
 </body></html>
