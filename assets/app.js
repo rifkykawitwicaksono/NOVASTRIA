@@ -577,17 +577,22 @@ async function loadReferralRewardSummary(){
  const box=$("referralRewardSummary");if(!box||!currentUser||!supabaseClient)return;
  try{
   const r=await supabaseClient.rpc("member_get_referral_reward_summary");if(r.error)throw r.error;
-  const s=r.data||{};
-  const current=Math.max(0,Math.min(14,Number(s.current_progress||0)));
-  const remaining=Math.max(0,Number(s.next_batch_remaining??(15-current)));
-  box.innerHTML="<strong>Progress referral langsung</strong><br>"+
-    "<span>"+current+"/15 referral valid untuk bonus berikutnya</span><br>"+
-    "<progress max=\"15\" value=\""+current+"\" style=\"width:100%;margin:8px 0\"></progress>"+
-    "<small>Total referral valid: "+Number(s.qualified_total||0).toLocaleString("id-ID")+
-    " · Kurang "+remaining+" orang</small><br>"+
-    "<small>Bonus terbentuk: "+Number(s.batch_count||0).toLocaleString("id-ID")+
-    " · Kas operasional terkumpul: "+money(Number(s.operating_reserve_total||0))+"</small><br>"+
-    "<strong>Saldo komisi tersedia: "+money(Number(s.available_balance||0))+"</strong>";
+  const s=r.data||{},reseller=s.reseller||{},customer=s.customer||{};
+  const resellerCurrent=Math.max(0,Math.min(14,Number(reseller.current_progress||0)));
+  const customerCurrent=Math.max(0,Math.min(29,Number(customer.current_progress||0)));
+  box.innerHTML="<strong>Progress Bonus Referral</strong><br>"+
+    "<strong>Jalur Reseller — "+resellerCurrent+"/15</strong>"+
+    "<progress max=\"15\" value=\""+resellerCurrent+"\" style=\"width:100%;margin:6px 0\"></progress>"+
+    "<small>Total valid: "+Number(reseller.qualified_total||0).toLocaleString("id-ID")+
+    " · Kurang "+Number(reseller.next_batch_remaining||15)+" · Bonus terbentuk: "+
+    Number(reseller.batch_count||0).toLocaleString("id-ID")+"</small><br>"+
+    "<strong>Jalur Pelanggan — "+customerCurrent+"/30</strong>"+
+    "<progress max=\"30\" value=\""+customerCurrent+"\" style=\"width:100%;margin:6px 0\"></progress>"+
+    "<small>Total valid: "+Number(customer.qualified_total||0).toLocaleString("id-ID")+
+    " · Kurang "+Number(customer.next_batch_remaining||30)+" · Bonus terbentuk: "+
+    Number(customer.batch_count||0).toLocaleString("id-ID")+"</small><br>"+
+    "<small>Setiap kelompok menghasilkan bonus bersih Rp150.000 tanpa potongan atau dana cadangan.</small><br>"+
+    "<strong>Saldo bonus tersedia: "+money(Number(s.available_balance||0))+"</strong>";
  }catch(e){
   box.textContent="Ringkasan referral belum dapat dimuat. Muat ulang halaman atau hubungi admin.";
   console.warn("Ringkasan referral:",e.message||e);
