@@ -14,6 +14,8 @@ async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)thro
 async function start(){
   $("adminLogout").addEventListener("click",logout);
   $("refreshAll").addEventListener("click",loadAll);
+  $("panzzCheck")?.addEventListener("click",()=>runPanzz("health"));
+  $("panzzProducts")?.addEventListener("click",()=>runPanzz("products"));
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
   $("memberSearch").addEventListener("input",renderMembers);$("memberFilter").addEventListener("change",renderMembers);
   $("paymentFilter").addEventListener("change",renderPayments);$("paymentSearch").addEventListener("input",renderPayments);
@@ -611,6 +613,49 @@ function renderStoreOrders(){
   catch(e){notice("Gagal menyimpan kode: "+e.message,"error");b.disabled=false;}
  }));
 }
+
+async function runPanzz(action){
+  const noticeBox=$("panzzNotice"),body=$("panzzProductsBody");
+  const buttons=[$("panzzCheck"),$("panzzProducts")].filter(Boolean);
+  buttons.forEach(b=>b.disabled=true);
+  noticeBox.className="admin-alert";noticeBox.textContent="Menghubungi server PANZZ...";
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Silakan login ulang.");
+    const response=await fetch("api/panzz.php",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},
+      body:JSON.stringify({action})
+    });
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.message||"Permintaan PANZZ gagal.");
+    if(action==="health"||action==="balance"){
+      const d=result.data||{};
+      const balance=d.balance??d.data?.balance;
+      const tier=d.tier??d.data?.tier??"-";
+      const account=d.name??d.data?.name??"Akun PANZZ";
+      noticeBox.className="admin-alert success";
+      noticeBox.textContent="Koneksi PANZZ berhasil. "+account+" • Tier "+tier+" • Saldo "+(balance!==undefined?money(balance):"respons diterima");
+    }else{
+      const d=result.data||{};
+      const items=Array.isArray(d)?d:(Array.isArray(d.products)?d.products:(Array.isArray(d.data)?d.data:[]));
+      if(!items.length){
+        body.innerHTML='<tr><td colspan="5" class="admin-empty">Koneksi berhasil, tetapi daftar produk tidak ditemukan pada format respons. Periksa struktur respons API.</td></tr>';
+      }else{
+        body.innerHTML=items.map(p=>{
+          const variants=Array.isArray(p.variants)?p.variants:[];
+          if(!variants.length)return '<tr><td><strong>'+esc(p.name||p.product||p.title||"-")+'</strong><small>ID: '+esc(p.id||"-")+'</small></td><td>-</td><td>'+priceLabel(p.price)+'</td><td>'+esc(p.stock??"-")+'</td><td>'+((p.maintenance===true)?"Maintenance":"Tersedia")+'</td></tr>';
+          return variants.map(v=>'<tr><td><strong>'+esc(p.name||p.product||p.title||"-")+'</strong><small>ID: '+esc(p.id||"-")+'</small></td><td>'+esc(v.name||v.variant||v.duration||v.id||"-")+'<small>Variant ID: '+esc(v.id||"-")+'</small></td><td>'+priceLabel(v.price??p.price)+'</td><td>'+esc(v.stock??p.stock??"-")+'</td><td>'+((v.maintenance===true||p.maintenance===true)?"Maintenance":"Tersedia")+'</td></tr>').join("");
+        }).join("");
+      }
+      noticeBox.className="admin-alert success";
+      noticeBox.textContent="Katalog PANZZ berhasil dimuat: "+items.length+" produk. Ini masih tahap pemeriksaan; belum ada pesanan supplier yang dibuat.";
+    }
+  }catch(e){
+    noticeBox.className="admin-alert error";noticeBox.textContent="Gagal: "+(e.message||"Terjadi kesalahan.");
+  }finally{buttons.forEach(b=>b.disabled=false);}
+}
+
 async function createSale(e){
  e.preventDefault();const val=id=>$(id).value.trim(),q=Number(val("saleQuantity")),price=Number(val("salePrice")),cost=Number(val("saleCost"));
  if(q<1||price<0||cost<0){notice("Jumlah dan harga tidak valid.","error");return;}
