@@ -77,9 +77,9 @@ try {
     // Validate both the Supabase session and admin role. This RPC throws unless
     // the caller is an authenticated DUKUN CHEAT administrator.
     $guard = httpJson(
-        'https://tuwthcllamszebhizayk.supabase.co/rest/v1/rpc/admin_list_store_orders',
+        'https://elnogtjicbnnvmtdkvyl.supabase.co/rest/v1/rpc/admin_list_store_orders',
         [
-            'apikey: ' . 'sb_publishable_SOt1_Iz0mSjIuX6FrddpjQ_h_cpHjpM',
+            'apikey: ' . 'sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN',
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
