@@ -16,6 +16,10 @@ async function start(){
   $("refreshAll").addEventListener("click",loadAll);
   $("panzzCheck")?.addEventListener("click",()=>runPanzz("health"));
   $("panzzProducts")?.addEventListener("click",()=>runPanzz("products"));
+  $("panzzBalance")?.addEventListener("click",()=>runPanzz("balance"));
+  ["supplierPriceBase","supplierResellerMarkup","supplierPublicMultiplier","supplierRounding"].forEach(id=>$(id)?.addEventListener("input",updateSupplierPricePreview));
+  $("supplierPriceReset")?.addEventListener("click",resetSupplierPricePreview);
+  updateSupplierPricePreview();
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
   $("memberSearch").addEventListener("input",renderMembers);$("memberFilter").addEventListener("change",renderMembers);
   $("paymentFilter").addEventListener("change",renderPayments);$("paymentSearch").addEventListener("input",renderPayments);
@@ -612,6 +616,22 @@ function renderStoreOrders(){
   try{await rpc("admin_complete_store_order",{p_order_id:b.dataset.id,p_delivery_code:code.trim(),p_admin_note:note});await loadAll();notice("Kode tersimpan. Pesanan selesai dan kode dapat dilihat pelanggan.","success");}
   catch(e){notice("Gagal menyimpan kode: "+e.message,"error");b.disabled=false;}
  }));
+}
+
+function updateSupplierPricePreview(){
+  const base=Math.max(0,Number($("supplierPriceBase")?.value||0));
+  const markup=Math.max(0,Number($("supplierResellerMarkup")?.value||0));
+  const multiplier=Math.max(1,Number($("supplierPublicMultiplier")?.value||1));
+  const step=Math.max(1,Number($("supplierRounding")?.value||1));
+  const reseller=base+markup;
+  const general=Math.ceil((reseller*multiplier)/step)*step;
+  if($("supplierResellerPreview"))$("supplierResellerPreview").textContent=money(reseller);
+  if($("supplierPublicPreview"))$("supplierPublicPreview").textContent=money(general);
+}
+function resetSupplierPricePreview(){
+  $("supplierPriceBase").value=1100;$("supplierResellerMarkup").value=2000;
+  $("supplierPublicMultiplier").value=1.5;$("supplierRounding").value=1000;
+  updateSupplierPricePreview();
 }
 
 async function runPanzz(action){
