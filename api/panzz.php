@@ -61,7 +61,7 @@ try {
         throw new RuntimeException('Konfigurasi PANZZ belum lengkap.');
     }
 
-    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';\n    if ($authorization === '' && function_exists('getallheaders')) {\n        $allHeaders = getallheaders();\n        $authorization = $allHeaders['Authorization'] ?? $allHeaders['authorization'] ?? '';\n    }
     if (!preg_match('/^Bearer\s+(.+)$/i', $authorization, $matches)) {
         respond(401, ['ok' => false, 'message' => 'Sesi admin diperlukan.']);
     }
