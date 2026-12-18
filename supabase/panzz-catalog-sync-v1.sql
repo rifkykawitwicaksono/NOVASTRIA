@@ -27,7 +27,7 @@ CREATE POLICY "DUKUN admins manage supplier product data"
   USING (public.is_novastria_admin())
   WITH CHECK (public.is_novastria_admin());
 -- Move any legacy supplier_price column out of the public catalog before removing it.
-DO $
+DO $legacy$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -43,6 +43,6 @@ BEGIN
     $migrate$;
     ALTER TABLE public.store_products DROP COLUMN supplier_price;
   END IF;
-END $;
+END $legacy$;
 
 NOTIFY pgrst, 'reload schema';
