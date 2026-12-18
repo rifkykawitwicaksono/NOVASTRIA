@@ -627,7 +627,15 @@ async function runPanzz(action){
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},
       body:JSON.stringify({action})
     });
-    const result=await response.json();
+    const rawResponse=await response.text();
+    let result;
+    try {
+      result=JSON.parse(rawResponse);
+    } catch {
+      const contentType=response.headers.get("content-type")||"tidak diketahui";
+      const preview=rawResponse.replace(/\s+/g," ").slice(0,160);
+      throw new Error("Server mengirim respons bukan JSON (HTTP "+response.status+", "+contentType+"). Awal respons: "+preview);
+    }
     if(!response.ok||!result.ok)throw new Error(result.message||"Permintaan PANZZ gagal.");
     if(action==="health"||action==="balance"){
       const d=result.data||{};
