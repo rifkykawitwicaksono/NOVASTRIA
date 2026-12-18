@@ -40,7 +40,7 @@
       <button class="admin-nav" data-tab="members"><span>♙</span> Anggota</button>
       <button class="admin-nav" data-tab="payments"><span>▣</span> Pembayaran</button>
       <button class="admin-nav" data-tab="commissions"><span>↗</span> Referral & Komisi</button>
-      <button class="admin-nav" data-tab="products"><span>▤</span> Produk & Harga</button><button class="admin-nav" data-tab="announcements"><span>◉</span> Running Text</button><button class="admin-nav" data-tab="sales"><span>▧</span> Penjualan</button><button class="admin-nav" data-tab="provider"><span>◇</span> Manajemen Provider</button><button class="admin-nav" data-tab="supplier"><span>⇄</span> Manajemen Supplier</button><button class="admin-nav" data-tab="orders"><span>⌕</span> Lacak Pesanan</button><button class="admin-nav" data-tab="requests"><span>⇩</span> Pengajuan Komisi</button><button class="admin-nav" data-tab="wallet"><span>◈</span> Deposit Saldo</button>
+      <button class="admin-nav" data-tab="products"><span>▤</span> Produk & Harga</button><button class="admin-nav" data-tab="announcements"><span>◉</span> Running Text</button><button class="admin-nav" data-tab="sales"><span>▧</span> Penjualan</button><button class="admin-nav" data-tab="provider"><span>◇</span> Manajemen Provider</button><button class="admin-nav" data-tab="supplier"><span>⇄</span> Manajemen Supplier</button><button class="admin-nav" data-tab="orders"><span>⌕</span> Lacak Pesanan</button><button class="admin-nav" data-tab="cheat-keys"><span>⌘</span> Manajemen Key Cheat</button><button class="admin-nav" data-tab="requests"><span>⇩</span> Pengajuan Komisi</button><button class="admin-nav" data-tab="wallet"><span>◈</span> Deposit Saldo</button>
       <button class="admin-nav" data-tab="payment-settings"><span>▣</span> Pengaturan Pembayaran</button>
       <button class="admin-nav" data-tab="maintenance"><span>⚙</span> Mode Maintenance</button>
       <button class="admin-nav" data-tab="transactions"><span>▤</span> Semua Transaksi</button><button class="admin-nav" data-tab="reports"><span>▥</span> Laporan</button>
@@ -190,8 +190,20 @@
 </section>
 <section class="admin-section" id="tab-orders" hidden>
   
-  <div class="admin-card"><h2>Pesanan pelanggan</h2><p class="admin-muted">Cari kode RKW, periksa pembayaran, lalu perbarui status pesanan. Perubahan status langsung terlihat pada halaman Lacak Pesanan.</p>
+  <div class="admin-card"><h2>Pesanan pelanggan</h2><p class="admin-muted">Periksa pembayaran, ubah status menjadi Diproses, lalu selesaikan dengan mengambil key otomatis dari stok. Perubahan status langsung terlihat pada halaman Lacak Pesanan.</p>
   <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Kode / Waktu</th><th>Pelanggan</th><th>Produk / Detail</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="storeOrdersBody"><tr><td colspan="6" class="admin-empty">Memuat...</td></tr></tbody></table></div></div>
+</section>
+<section class="admin-section" id="tab-cheat-keys" hidden>
+ <div class="admin-card"><h2>Manajemen Key Cheat</h2><p class="admin-muted">Simpan key berdasarkan produk dan varian. Satu baris untuk satu key. Key hanya dapat dilihat admin di sini dan pelanggan setelah pembayaran diverifikasi, pesanan diproses, serta key berhasil dialokasikan.</p>
+ <form id="cheatKeyForm" class="admin-form-grid">
+  <label>Produk<select id="cheatKeyProduct" required><option value="">Memuat produk...</option></select></label>
+  <label>Varian<select id="cheatKeyVariant" required><option value="">Pilih produk dahulu</option></select></label>
+  <label style="flex-basis:100%">Daftar key — satu key per baris<textarea id="cheatKeyValues" rows="6" maxlength="500000" placeholder="KEY-XXXX-XXXX&#10;KEY-YYYY-YYYY" required></textarea></label>
+  <div style="flex-basis:100%"><button class="btn admin-primary" id="saveCheatKeys" type="submit">Simpan Key</button></div>
+ </form></div>
+ <div class="admin-card"><h2>Stok Key</h2><div class="admin-stats"><div class="admin-stat"><span>Tersedia</span><strong id="cheatKeyAvailable">0</strong></div><div class="admin-stat"><span>Terpakai</span><strong id="cheatKeyUsed">0</strong></div><div class="admin-stat"><span>Nonaktif</span><strong id="cheatKeyInactive">0</strong></div></div>
+ <div class="admin-toolbar"><input id="cheatKeySearch" type="search" placeholder="Cari produk, varian, atau key"><select id="cheatKeyStatusFilter"><option value="">Semua status</option><option value="available">Tersedia</option><option value="used">Terpakai</option><option value="inactive">Nonaktif</option></select></div>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk</th><th>Varian</th><th>Key</th><th>Status</th><th>ID Pesanan</th><th>Ditambahkan</th><th>Aksi</th></tr></thead><tbody id="cheatKeysBody"><tr><td colspan="7" class="admin-empty">Memuat key...</td></tr></tbody></table></div></div>
 </section>
 <section class="admin-section" id="tab-wallet" hidden><div class="admin-card"><h2>Verifikasi Deposit Saldo</h2><p class="admin-muted">Periksa kecocokan nominal, metode, nama pengirim, referensi, dan bukti transfer sebelum menyetujui. Saldo hanya dikreditkan oleh database saat status diubah menjadi terverifikasi. Persetujuan tidak dapat dibatalkan dari panel ini.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Anggota</th><th>Nominal</th><th>Transfer</th><th>Bukti</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="walletDepositsBody"><tr><td colspan="6" class="admin-empty">Memuat...</td></tr></tbody></table></div></div></section>
 <section class="admin-section" id="tab-payment-settings" hidden>
@@ -244,6 +256,6 @@
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/admin.js?v=referral-rules-v5"></script>
+<script src="assets/admin.js?v=cheat-key-auto-v1"></script>
 <script src="assets/admin-notifications.js?v=audio-alert-v3"></script>
 </body></html>
