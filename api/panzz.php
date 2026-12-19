@@ -43,6 +43,26 @@ function extractKeys(array $data): array {
     }
     return array_values(array_unique($out));
 }
+function panzzErrorLabel(string $code): string {
+    $labels=[
+        'unauthorized'=>'API key PANZZ tidak ada, salah, atau sudah dicabut',
+        'not_reseller'=>'Akun PANZZ bukan reseller aktif',
+        'key_disabled'=>'API key PANZZ dinonaktifkan admin',
+        'api_disabled'=>'API PANZZ sedang dinonaktifkan admin',
+        'invalid_variant'=>'ID varian PANZZ tidak valid',
+        'invalid_qty'=>'Jumlah pesanan tidak valid',
+        'invalid_ref'=>'Referensi pesanan tidak valid',
+        'product_not_found'=>'Produk PANZZ tidak ditemukan',
+        'variant_not_found'=>'Varian PANZZ tidak ditemukan',
+        'order_not_found'=>'Pesanan PANZZ tidak ditemukan',
+        'insufficient_balance'=>'Saldo PANZZ tidak mencukupi',
+        'out_of_stock'=>'Stok produk PANZZ habis',
+        'maintenance'=>'Produk PANZZ sedang maintenance',
+        'rate_limited'=>'Permintaan ke PANZZ terlalu cepat (rate limit)',
+        'busy'=>'Pesanan PANZZ sebelumnya masih diproses'
+    ];
+    return $labels[$code]??'PANZZ menolak permintaan';
+}
 try {
     $method=strtoupper((string)($_SERVER['REQUEST_METHOD']??'GET'));
     if(!in_array($method,['GET','POST'],true)){header('Allow: GET, POST');respond(405,['ok'=>false,'message'=>'Metode tidak didukung.']);}
@@ -90,15 +110,18 @@ try {
             // Retries reuse the exact same ref, as required by PANZZ idempotency rules.
             $result=httpJson($base.'/orders',$headers,['variant_id'=>(int)$variant,'qty'=>$qty,'ref'=>$code],'POST');
         }
-        if($result['status']<200||$result['status']>=300){
-            $up=$result['data'];$message=(string)($up['message']??'PANZZ menolak permintaan.');
-            $codeErr=(string)($up['code']??'');
-            $state=in_array($codeErr,['out_of_stock','maintenance','insufficient_balance','invalid_variant','not_reseller','key_disabled'],true)?'failed':'needs_review';
+        $envelope=$result['data'];
+        $apiRejected=($result['status']<200||$result['status']>=300)||(($envelope['success']??true)===false);
+        if($apiRejected){
+            $up=$envelope;$codeErr=(string)($up['code']??'');
+            $detail=trim((string)($up['message']??$up['error']??''));
+            $message=panzzErrorLabel($codeErr).($detail!==''?' — '.$detail:'');
+            $failedCodes=['unauthorized','not_reseller','key_disabled','api_disabled','invalid_variant','invalid_qty','invalid_ref','product_not_found','variant_not_found','insufficient_balance','out_of_stock','maintenance'];
+            $state=in_array($codeErr,$failedCodes,true)?'failed':'needs_review';
             rpc('admin_save_panzz_order_state',['p_order_code'=>$code,'p_supplier_order_id'=>$sid!==''?$sid:null,'p_supplier_status'=>$state,'p_supplier_response'=>$up,'p_last_error'=>$message],$token,$anonKey);
             respond(502,['ok'=>false,'message'=>'PANZZ: '.$message,'supplier_code'=>$codeErr,'supplier_status'=>$result['status']]);
         }
-        $envelope=$result['data'];$data=is_array($envelope['data']??null)?$envelope['data']:$envelope;
-        if(($envelope['success']??true)===false)throw new RuntimeException((string)($envelope['message']??'PANZZ menolak permintaan.'));
+        $data=is_array($envelope['data']??null)?$envelope['data']:$envelope;
         $status=strtolower(trim((string)($data['status']??'processing')));
         $ids=$data['order_ids']??[];$newId=trim((string)($data['order_id']??$data['id']??''));
         if($newId===''&&is_array($ids)&&isset($ids[0])){$first=$ids[0];$newId=is_array($first)?trim((string)($first['order_id']??$first['id']??'')):trim((string)$first);}
