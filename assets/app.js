@@ -834,7 +834,7 @@ async function sendOrder(){
   const price=reseller?selectedOrder.resellerPrice:selectedOrder.publicPrice;
   const validPrice=Number.isSafeInteger(Number(price))&&Number(price)>0;
   const button=$("sendOrder");
-  const waWindow=reseller?window.open("about:blank","_blank"):null;
+  // Pemotongan saldo reseller dilakukan langsung tanpa membuka tab atau jendela baru.
   button.disabled=true;button.textContent=reseller?"Memproses potongan saldo...":"Membuat pesanan...";
   try{
     let data,error;
