@@ -440,11 +440,11 @@ async function deleteProductPermanently(productName){
   const typed=prompt(
     "PENGHAPUSAN PERMANEN\n\nProduk: "+productName+
     "\nJumlah varian: "+variants.length+
-    "\n\nYang dihapus: seluruh varian, harga, deskripsi, platform, status, URL file, instruksi, persyaratan, garansi, dan informasi tambahan.\n\nRiwayat pesanan/transaksi lama tetap disimpan.\n\nKetik nama produk persis seperti ini untuk melanjutkan:\n"+productName
+    "\n\nYang dihapus: seluruh varian, harga, deskripsi, platform, status, URL file, instruksi, persyaratan, garansi, dan informasi tambahan.\n\nRiwayat pesanan/transaksi lama tetap disimpan.\n\nKetik HAPUS untuk melanjutkan:"
   );
   if(typed===null)return;
-  if(typed.trim()!==productName){
-    notice("Nama produk tidak cocok. Penghapusan dibatalkan.","error");
+  if(typed.trim().toUpperCase()!=="HAPUS"){
+    notice("Kata konfirmasi tidak sesuai. Penghapusan dibatalkan.","error");
     return;
   }
   if(!confirm("Konfirmasi terakhir: hapus permanen "+productName+" beserta "+variants.length+" variannya? Tindakan ini tidak dapat dibatalkan."))return;
