@@ -7,7 +7,7 @@ const date=v=>v?new Date(v).toLocaleString("id-ID",{dateStyle:"medium",timeStyle
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:"dukuncheat_admin_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let activeProductGame="free fire",storeGames=[];
-let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[],cheatKeys=[];
+let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[],cheatKeys=[];\nconst panzzAutoStarted=new Set();
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
 async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
@@ -107,7 +107,7 @@ async function loadAll(){
     const {data:supplierRows,error:supplierError}=await db.from("store_product_supplier_data").select("*");
     if(supplierError)throw supplierError;
     const supplierByProduct=new Map((supplierRows||[]).map(row=>[row.store_product_id,row]));
-    products=products.map(p=>({...p,supplier_price:supplierByProduct.get(p.id)?.supplier_price??null,
+    products=products.map(p=>({...p,supplier_code:supplierByProduct.get(p.id)?.supplier_code??null,supplier_price:supplierByProduct.get(p.id)?.supplier_price??null,
       supplier_product_id:supplierByProduct.get(p.id)?.supplier_product_id??null,
       supplier_variant_id:supplierByProduct.get(p.id)?.supplier_variant_id??null,
       supplier_stock:supplierByProduct.get(p.id)?.supplier_stock??null,
@@ -655,21 +655,37 @@ function renderSales(){
   catch(e){notice("Gagal mengubah status: "+e.message,"error");}
  }));
 }
+async function runPanzzOrder(orderCode,action="fulfill",button=null){
+ if(button){button.disabled=true;button.textContent="Mengirim...";}
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Login ulang.");
+  const response=await fetch("api/panzz.php",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,order_code:orderCode}),cache:"no-store"});
+  const result=await response.json().catch(()=>({ok:false,message:"Respons server bukan JSON."}));
+  if(!response.ok||!result.ok)throw new Error(result.message||"Pemrosesan PANZZ gagal.");
+  notice(result.message||"Status PANZZ diperbarui.",result.status==="completed"?"success":"");
+  await loadAll();
+ }catch(e){notice("PANZZ "+orderCode+": "+(e.message||"Gagal memproses pesanan."),"error");}
+ finally{if(button){button.disabled=false;button.textContent="Proses / Cek PANZZ";}}
+}
 function renderStoreOrders(){
  const labels={pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"};
  const next={pending_payment:["pending_verification","cancelled"],pending_verification:["processing","cancelled"],processing:["cancelled"],completed:[],cancelled:[]};
+ const isPanzz=o=>products.some(p=>p.product===o.product&&p.variant===o.variant&&String(p.supplier_code||"").toUpperCase()==="PANZZ"&&/^\\d+$/.test(String(p.supplier_variant_id||"")));
  $("storeOrdersBody").innerHTML=storeOrders.length?storeOrders.map(o=>{
   const actions=(next[o.status]||[]).map(s=>'<button data-order-status="'+s+'" data-id="'+esc(o.id)+'">'+labels[s]+'</button>').join("");
-  const complete=o.status==="processing"?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key</button>':"";
-  return '<tr><td><strong>'+esc(o.order_code)+'</strong><small>'+esc(date(o.created_at))+'</small></td><td><strong>'+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+'</small></td><td>'+esc(o.product)+'<small>'+esc(o.variant)+'</small><small>Detail: '+esc(o.account_detail||"-")+'</small></td><td>'+money(Number(o.unit_price)*Number(o.quantity))+'<small>'+esc(o.payment_method)+'</small></td><td>'+badge(o.status)+'</td><td><div class="admin-actions">'+actions+complete+'</div></td></tr>';
+  const complete=o.status==="processing"&&!isPanzz(o)?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key manual</button>':"";
+  const panzz=o.status==="processing"&&isPanzz(o)?'<button data-panzz-fulfill="'+esc(o.order_code)+'">Proses / Cek PANZZ</button>':"";
+  return '<tr><td><strong>'+esc(o.order_code)+'</strong><small>'+esc(date(o.created_at))+'</small></td><td><strong>'+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+'</small></td><td>'+esc(o.product)+'<small>'+esc(o.variant)+'</small><small>Detail: '+esc(o.account_detail||"-")+'</small></td><td>'+money(Number(o.unit_price)*Number(o.quantity))+'<small>'+esc(o.payment_method)+'</small></td><td>'+badge(o.status)+'</td><td><div class="admin-actions">'+actions+panzz+complete+'</div></td></tr>';
  }).join(""):'<tr><td colspan="6" class="admin-empty">Belum ada pesanan yang dibuat melalui toko.</td></tr>';
  $("storeOrdersBody").querySelectorAll("[data-order-status]").forEach(b=>b.addEventListener("click",async()=>{
   const label=labels[b.dataset.orderStatus];
   if(!confirm("Ubah "+b.dataset.id+" menjadi "+label+"?"))return;
   const note=prompt("Catatan admin (opsional):")||null;
   try{await rpc("admin_update_store_order",{p_order_id:b.dataset.id,p_status:b.dataset.orderStatus,p_admin_note:note});await loadAll();notice("Status pesanan diperbarui menjadi "+label+".","success");}
-  catch(e){notice("Gagal memperbarui pesanan: "+e.message,"error");}
+  catch(e){notice("Gagal memperbarui status: "+e.message,"error");}
  }));
+ $("storeOrdersBody").querySelectorAll("[data-panzz-fulfill]").forEach(b=>b.addEventListener("click",()=>runPanzzOrder(b.dataset.panzzFulfill,"fulfill",b)));
  $("storeOrdersBody").querySelectorAll("[data-order-complete]").forEach(b=>b.addEventListener("click",async()=>{
   if(!confirm("Ambil key tersedia secara otomatis untuk produk dan varian pesanan ini, lalu kirim ke pelanggan? Key akan ditandai terpakai dan tidak bisa digunakan ulang."))return;
   const note=prompt("Catatan admin (opsional):")||null;
@@ -677,8 +693,11 @@ function renderStoreOrders(){
   try{await rpc("admin_complete_store_order_from_keys",{p_order_id:b.dataset.id,p_admin_note:note});await loadAll();notice("Key berhasil dialokasikan. Pesanan selesai dan key dapat dilihat pelanggan melalui Lacak Pesanan.","success");}
   catch(e){notice("Gagal mengirim key: "+e.message+" Pesanan tetap belum selesai dan key tidak dialokasikan jika stok kurang.","error");b.disabled=false;}
  }));
+ // Automatic first attempt for processing PANZZ orders while the admin panel is open.
+ storeOrders.filter(o=>o.status==="processing"&&isPanzz(o)).forEach(o=>{
+  if(!panzzAutoStarted.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill");}
+ });
 }
-
 function populateCheatKeyProducts(){
  const select=$("cheatKeyProduct");if(!select)return;
  const current=select.value;
