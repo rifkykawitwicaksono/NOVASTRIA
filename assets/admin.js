@@ -671,7 +671,7 @@ async function runPanzzOrder(orderCode,action="fulfill",button=null){
 function renderStoreOrders(){
  const labels={pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"};
  const next={pending_payment:["pending_verification","cancelled"],pending_verification:["processing","cancelled"],processing:["cancelled"],completed:[],cancelled:[]};
- const isPanzz=o=>products.some(p=>p.product===o.product&&p.variant===o.variant&&String(p.supplier_code||"").toUpperCase()==="PANZZ"&&/^\\d+$/.test(String(p.supplier_variant_id||"")));
+ const isPanzz=o=>products.some(p=>p.product===o.product&&p.variant===o.variant&&String(p.supplier_code||"").toUpperCase()==="PANZZ"&&/^\d+$/.test(String(p.supplier_variant_id||"")));
  $("storeOrdersBody").innerHTML=storeOrders.length?storeOrders.map(o=>{
   const actions=(next[o.status]||[]).map(s=>'<button data-order-status="'+s+'" data-id="'+esc(o.id)+'">'+labels[s]+'</button>').join("");
   const complete=o.status==="processing"&&!isPanzz(o)?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key manual</button>':"";
