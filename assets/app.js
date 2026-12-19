@@ -684,6 +684,8 @@ function setAuthMode(mode){
   document.querySelectorAll(".signup-only").forEach(el=>el.hidden=!signup);
   $("authName").required=signup;
   $("authPhone").required=signup;
+  $("acceptPurchaseTerms").required=signup;
+  if(!signup) $("acceptPurchaseTerms").checked=false;
   $("authSubmit").textContent=signup?"Daftar akun":"Masuk";
   $("authPassword").autocomplete=signup?"new-password":"current-password";
   $("customerForgotLink").hidden=signup;
