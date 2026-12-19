@@ -3,7 +3,7 @@
 const SUPABASE_URL="https://elnogtjicbnnvmtdkvyl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN";
 const $=id=>document.getElementById(id);
-const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:"dukuncheat_admin_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const params=new URLSearchParams(location.search);
 function message(text,type="error"){const el=$("loginMessage");el.textContent=text;el.className="admin-login-message show "+type;}
 function setBusy(busy){const button=$("adminLoginSubmit");button.disabled=busy;button.textContent=busy?"Memeriksa akun...":"Masuk ke Admin";}
