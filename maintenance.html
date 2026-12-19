@@ -19,14 +19,6 @@ p{color:var(--muted);font-size:16px;line-height:1.75;margin:14px auto;max-width:
 .dot{width:8px;height:8px;border-radius:50%;background:#b99cff;box-shadow:0 0 12px #b99cff}
 hr{border:0;border-top:1px solid var(--line);margin:28px 0}
 small{display:block;color:#8993b1;line-height:1.7}
-form{margin:22px auto 0;max-width:420px;text-align:left;padding:18px;border:1px solid var(--line);border-radius:16px;background:#090d20}
-form h2{font-size:16px;margin:0 0 6px}
-form p{font-size:13px;margin:0 0 14px}
-label{display:block;color:#d7def4;font-size:13px;margin:12px 0 6px}
-input{width:100%;padding:13px 14px;border:1px solid #384365;border-radius:10px;background:#111832;color:#fff;font:inherit}
-button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:linear-gradient(110deg,#9a72ff,#6b4bd1);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}
-#loginMessage{min-height:22px;font-size:13px;color:#ffb6b6;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -36,17 +28,6 @@ button:disabled{opacity:.6;cursor:wait}
 <div class="status"><span class="dot"></span> PEMELIHARAAN SISTEM</div>
 <h1>Kami sedang melakukan maintenance.</h1>
 <p id="maintenanceMessage">Website DUKUN CHEAT sementara tidak tersedia karena sedang menjalani pemeliharaan dan penyesuaian sistem.</p>
-<p>Pengunjung umum belum dapat mengakses toko. Pemilik akun toko yang dikecualikan dapat masuk melalui formulir berikut.</p>
-<form id="ownerLoginForm">
-<h2>Akses pemilik toko</h2>
-<p>Gunakan akun <strong>rifkykawitwicaksono@gmail.com</strong>. Akun ini hanya mendapat akses storefront, bukan panel Admin.</p>
-<label for="ownerEmail">Email</label>
-<input id="ownerEmail" type="email" autocomplete="username" value="rifkykawitwicaksono@gmail.com" required>
-<label for="ownerPassword">Password</label>
-<input id="ownerPassword" type="password" autocomplete="current-password" required>
-<button id="ownerLoginButton" type="submit">Masuk ke Toko</button>
-<div id="loginMessage" role="status" aria-live="polite"></div>
-</form>
 <hr>
 <small>Data akun dan pesanan yang sudah tersimpan tidak dihapus oleh halaman maintenance ini.</small>
 </main>
@@ -56,19 +37,15 @@ button:disabled{opacity:.6;cursor:wait}
   const SUPABASE_URL="https://elnogtjicbnnvmtdkvyl.supabase.co";
   const SUPABASE_KEY="sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN";
   const ALLOWED_EMAIL="rifkykawitwicaksono@gmail.com";
-  const message=document.getElementById("loginMessage");
-  const form=document.getElementById("ownerLoginForm");
-  const button=document.getElementById("ownerLoginButton");
-  let client;
   try{
-    if(!window.supabase||!window.supabase.createClient)throw new Error("Komponen login belum termuat. Muat ulang halaman.");
-    client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+    if(!window.supabase||!window.supabase.createClient)throw new Error("Supabase belum termuat");
+    const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
       auth:{storageKey:"dukuncheat_customer_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
     });
     const status=await fetch(SUPABASE_URL+"/rest/v1/site_maintenance?id=eq.1&select=enabled,message",{
       cache:"no-store",headers:{apikey:SUPABASE_KEY}
     });
-    if(!status.ok)throw new Error("Status maintenance tidak dapat diperiksa.");
+    if(!status.ok)throw new Error("Status maintenance tidak dapat diperiksa");
     const rows=await status.json();
     if(rows&&rows[0]&&!rows[0].enabled){location.replace("/");return;}
     if(rows&&rows[0]&&rows[0].message)document.getElementById("maintenanceMessage").textContent=rows[0].message;
@@ -76,35 +53,8 @@ button:disabled{opacity:.6;cursor:wait}
     const email=String(session.data?.user?.email||"").trim().toLowerCase();
     if(!session.error&&email===ALLOWED_EMAIL){location.replace("/");return;}
   }catch(error){
-    message.textContent=error.message||"Pemeriksaan akses gagal.";
+    console.error("Pemeriksaan akses maintenance gagal:",error);
   }
-  form.addEventListener("submit",async function(event){
-    event.preventDefault();
-    message.textContent="";
-    button.disabled=true;
-    button.textContent="Memeriksa akun...";
-    try{
-      const email=document.getElementById("ownerEmail").value.trim().toLowerCase();
-      const password=document.getElementById("ownerPassword").value;
-      if(email!==ALLOWED_EMAIL)throw new Error("Akun ini tidak termasuk dalam pengecualian maintenance.");
-      const result=await client.auth.signInWithPassword({email,password});
-      if(result.error)throw result.error;
-      const verified=String(result.data?.user?.email||"").trim().toLowerCase();
-      if(verified!==ALLOWED_EMAIL){
-        await client.auth.signOut();
-        throw new Error("Akun ini tidak memiliki akses pengecualian maintenance.");
-      }
-      message.style.color="#9be66e";
-      message.textContent="Login berhasil. Membuka toko...";
-      location.replace("/");
-    }catch(error){
-      message.style.color="#ffb6b6";
-      message.textContent=error.message||"Login gagal. Periksa email dan password.";
-    }finally{
-      button.disabled=false;
-      button.textContent="Masuk ke Toko";
-    }
-  });
 })();
 </script>
 </body>
