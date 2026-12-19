@@ -669,7 +669,11 @@ async function runPanzzOrder(orderCode,action="fulfill",button=null){
   if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Login ulang.");
   const response=await fetch("api/panzz.php",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"X-Supabase-Key":SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"},body:JSON.stringify({action,order_code:orderCode}),cache:"no-store"});
   const result=await response.json().catch(()=>({ok:false,message:"Respons server bukan JSON."}));
-  if(!response.ok||!result.ok)throw new Error(result.message||"Pemrosesan PANZZ gagal.");
+  if(!response.ok||!result.ok){
+   const code=result.supplier_code?" [kode: "+result.supplier_code+"]":"";
+   const http=result.supplier_status?" [HTTP "+result.supplier_status+"]":"";
+   throw new Error((result.message||"Pemrosesan PANZZ gagal.")+code+http);
+  }
   notice(result.message||"Status PANZZ diperbarui.",result.status==="completed"?"success":"");
   await loadAll();
  }catch(e){panzzAutoBlocked.add(orderCode);notice("PANZZ "+orderCode+": "+(e.message||"Gagal memproses pesanan."),"error");}
