@@ -9,6 +9,7 @@ const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{au
 let activeProductGame="free fire",storeGames=[];
 let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[],cheatKeys=[];
 const panzzAutoStarted=new Set(),panzzAutoBlocked=new Set();
+let panzzProductsSyncing=false;
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
 async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
@@ -73,6 +74,9 @@ $("saleForm").addEventListener("submit",createSale);
 function showTab(name){
   document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   document.querySelectorAll(".admin-section").forEach(s=>s.hidden=s.id!=="tab-"+name);
+  // Saat tab Manajemen Supplier dibuka, sinkronkan katalog melalui endpoint /products.
+  // Tidak menjalankan tes saldo/koneksi /balance karena bukan prasyarat katalog.
+  if(name==="supplier")void runPanzz("products");
 }
 async function loadAll(){
   notice("Memperbarui data admin...");
@@ -839,6 +843,8 @@ async function syncPanzzCatalog(items){
   return {total:rows.length,inserted,updated};
 }
 async function runPanzz(action){
+  if(action==="products"&&panzzProductsSyncing)return;
+  if(action==="products")panzzProductsSyncing=true;
   const noticeBox=$("panzzNotice"),body=$("panzzProductsBody");
   const buttons=[$("panzzCheck"),$("panzzProducts")].filter(Boolean);
   buttons.forEach(b=>b.disabled=true);
@@ -873,7 +879,7 @@ async function runPanzz(action){
       noticeBox.textContent="Sinkronisasi selesai: "+saved.total+" varian diproses, "+saved.inserted+" produk/varian baru disimpan, "+saved.updated+" pemetaan diperbarui. Harga jual tidak diubah; produk baru tetap tersembunyi sampai kamu mengatur harga dan mengaktifkannya.";
     }
   }catch(e){noticeBox.className="admin-alert error";noticeBox.textContent="Gagal: "+(e.message||"Terjadi kesalahan.");}
-  finally{buttons.forEach(b=>b.disabled=false);}
+  finally{buttons.forEach(b=>b.disabled=false);if(action==="products")panzzProductsSyncing=false;}
 }
 
 async function createSale(e){
