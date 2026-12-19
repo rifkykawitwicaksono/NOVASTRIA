@@ -16,6 +16,12 @@ function httpJson(string $url, array $headers, ?array $body = null, string $meth
     curl_setopt_array($ch,$opts);
     $raw=curl_exec($ch);$error=curl_error($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
     if($raw===false)throw new RuntimeException('Koneksi server gagal: '.$error);
+    // HTTP 204 memang tidak memiliki body. Perlakukan sebagai respons kosong yang sah;
+    // khusus alur pesanan, status kosong akan tetap disimpan sebagai processing,
+    // bukan dianggap selesai atau menerbitkan key tanpa bukti dari PANZZ.
+    if($status===204 && trim((string)$raw)===''){
+        return ['status'=>$status,'data'=>[]];
+    }
     $decoded=json_decode($raw,true);
     if(!is_array($decoded))throw new RuntimeException('Respons layanan tidak valid (HTTP '.$status.').');
     return ['status'=>$status,'data'=>$decoded];
