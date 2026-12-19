@@ -1,35 +1,111 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b18"><meta name="robots" content="noindex,nofollow"><title>Maintenance — DUKUN CHEAT</title>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b18">
+<meta name="robots" content="noindex,nofollow">
+<title>Maintenance — DUKUN CHEAT</title>
 <style>
-:root{color-scheme:dark;--bg:#090b18;--line:#273253;--muted:#aab3ce;--purple:#9a72ff;--green:#9be66e}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#25204a 0%,var(--bg) 58%);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f7ff}main{width:min(100%,620px);text-align:center;padding:clamp(28px,6vw,54px);border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(22,27,52,.97),rgba(12,15,31,.98));box-shadow:0 24px 90px #0008}.logo{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--purple),#5d42c8);font-size:30px;font-weight:900;margin-bottom:20px}.eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.2em}h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:14px 0}p{color:var(--muted);font-size:16px;line-height:1.75;margin:14px auto;max-width:480px}.status{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid #6651a6;border-radius:999px;color:#d8ccff;background:#30245a66;font-size:13px;font-weight:700;margin:12px 0 8px}.dot{width:8px;height:8px;border-radius:50%;background:#b99cff;box-shadow:0 0 12px #b99cff}hr{border:0;border-top:1px solid var(--line);margin:28px 0}small{display:block;color:#8993b1;line-height:1.7}a{display:inline-block;margin-top:20px;color:#cfc2ff;text-decoration:none;font-size:13px}a:hover{text-decoration:underline}
-</style></head><body><main><div class="logo" aria-hidden="true">D</div><div class="eyebrow">DUKUN CHEAT · PREMIUM DIGITAL STORE</div><div class="status"><span class="dot"></span> PEMELIHARAAN SISTEM</div><h1>Kami sedang melakukan maintenance.</h1><p id="maintenanceMessage">Website DUKUN CHEAT sementara tidak tersedia karena sedang menjalani pemeliharaan dan penyesuaian sistem.</p><p>Silakan kunjungi kembali beberapa saat lagi. Terima kasih atas pengertian Anda.</p><hr><small>Data akun dan pesanan yang sudah tersimpan tidak dihapus oleh halaman maintenance ini.</small><a href="/admin.html">Akses Admin</a></main>
-<script>
+:root{color-scheme:dark;--bg:#090b18;--line:#273253;--muted:#aab3ce;--purple:#9a72ff;--green:#9be66e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#25204a 0%,var(--bg) 58%);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f7ff}
+main{width:min(100%,620px);text-align:center;padding:clamp(28px,6vw,54px);border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(22,27,52,.97),rgba(12,15,31,.98));box-shadow:0 24px 90px #0008}
+.logo{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--purple),#5d42c8);font-size:30px;font-weight:900;margin-bottom:20px}
+.eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.2em}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:14px 0}
+p{color:var(--muted);font-size:16px;line-height:1.75;margin:14px auto;max-width:480px}
+.status{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid #6651a6;border-radius:999px;color:#d8ccff;background:#30245a66;font-size:13px;font-weight:700;margin:12px 0 8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#b99cff;box-shadow:0 0 12px #b99cff}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+small{display:block;color:#8993b1;line-height:1.7}
+form{margin:22px auto 0;max-width:420px;text-align:left;padding:18px;border:1px solid var(--line);border-radius:16px;background:#090d20}
+form h2{font-size:16px;margin:0 0 6px}
+form p{font-size:13px;margin:0 0 14px}
+label{display:block;color:#d7def4;font-size:13px;margin:12px 0 6px}
+input{width:100%;padding:13px 14px;border:1px solid #384365;border-radius:10px;background:#111832;color:#fff;font:inherit}
+button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:linear-gradient(110deg,#9a72ff,#6b4bd1);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#loginMessage{min-height:22px;font-size:13px;color:#ffb6b6;margin:10px 0 0}
+</style>
+</head>
+<body>
+<main>
+<div class="logo" aria-hidden="true">D</div>
+<div class="eyebrow">DUKUN CHEAT · PREMIUM DIGITAL STORE</div>
+<div class="status"><span class="dot"></span> PEMELIHARAAN SISTEM</div>
+<h1>Kami sedang melakukan maintenance.</h1>
+<p id="maintenanceMessage">Website DUKUN CHEAT sementara tidak tersedia karena sedang menjalani pemeliharaan dan penyesuaian sistem.</p>
+<p>Pengunjung umum belum dapat mengakses toko. Pemilik akun toko yang dikecualikan dapat masuk melalui formulir berikut.</p>
+<form id="ownerLoginForm">
+<h2>Akses pemilik toko</h2>
+<p>Gunakan akun <strong>rifkykawitwicaksono@gmail.com</strong>. Akun ini hanya mendapat akses storefront, bukan panel Admin.</p>
+<label for="ownerEmail">Email</label>
+<input id="ownerEmail" type="email" autocomplete="username" value="rifkykawitwicaksono@gmail.com" required>
+<label for="ownerPassword">Password</label>
+<input id="ownerPassword" type="password" autocomplete="current-password" required>
+<button id="ownerLoginButton" type="submit">Masuk ke Toko</button>
+<div id="loginMessage" role="status" aria-live="polite"></div>
+</form>
+<hr>
+<small>Data akun dan pesanan yang sudah tersimpan tidak dihapus oleh halaman maintenance ini.</small>
+</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async function(){
   const SUPABASE_URL="https://elnogtjicbnnvmtdkvyl.supabase.co";
   const SUPABASE_KEY="sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN";
+  const ALLOWED_EMAIL="rifkykawitwicaksono@gmail.com";
+  const message=document.getElementById("loginMessage");
+  const form=document.getElementById("ownerLoginForm");
+  const button=document.getElementById("ownerLoginButton");
+  let client;
   try{
-    const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-      auth:{storageKey:"dukuncheat_customer_auth",persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}
+    if(!window.supabase||!window.supabase.createClient)throw new Error("Komponen login belum termuat. Muat ulang halaman.");
+    client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+      auth:{storageKey:"dukuncheat_customer_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
     });
-    const [maintenance,userResult]=await Promise.all([
-      fetch(SUPABASE_URL+"/rest/v1/site_maintenance?id=eq.1&select=enabled,message",{
-        cache:"no-store",headers:{apikey:SUPABASE_KEY}
-      }).then(r=>{if(!r.ok)throw new Error("Status maintenance tidak tersedia");return r.json();}),
-      client.auth.getUser()
-    ]);
-    if(maintenance&&maintenance[0]&&!maintenance[0].enabled){location.replace("/");return;}
-    if(maintenance&&maintenance[0]&&maintenance[0].message){
-      document.getElementById("maintenanceMessage").textContent=maintenance[0].message;
-    }
-    const email=String(userResult.data&&userResult.data.user&&userResult.data.user.email||"").trim().toLowerCase();
-    if(!userResult.error&&email==="rifkykawitwicaksono@gmail.com"){
-      location.replace("/");
-    }
+    const status=await fetch(SUPABASE_URL+"/rest/v1/site_maintenance?id=eq.1&select=enabled,message",{
+      cache:"no-store",headers:{apikey:SUPABASE_KEY}
+    });
+    if(!status.ok)throw new Error("Status maintenance tidak dapat diperiksa.");
+    const rows=await status.json();
+    if(rows&&rows[0]&&!rows[0].enabled){location.replace("/");return;}
+    if(rows&&rows[0]&&rows[0].message)document.getElementById("maintenanceMessage").textContent=rows[0].message;
+    const session=await client.auth.getUser();
+    const email=String(session.data?.user?.email||"").trim().toLowerCase();
+    if(!session.error&&email===ALLOWED_EMAIL){location.replace("/");return;}
   }catch(error){
-    console.error("Pemeriksaan akses maintenance gagal:",error);
+    message.textContent=error.message||"Pemeriksaan akses gagal.";
   }
+  form.addEventListener("submit",async function(event){
+    event.preventDefault();
+    message.textContent="";
+    button.disabled=true;
+    button.textContent="Memeriksa akun...";
+    try{
+      const email=document.getElementById("ownerEmail").value.trim().toLowerCase();
+      const password=document.getElementById("ownerPassword").value;
+      if(email!==ALLOWED_EMAIL)throw new Error("Akun ini tidak termasuk dalam pengecualian maintenance.");
+      const result=await client.auth.signInWithPassword({email,password});
+      if(result.error)throw result.error;
+      const verified=String(result.data?.user?.email||"").trim().toLowerCase();
+      if(verified!==ALLOWED_EMAIL){
+        await client.auth.signOut();
+        throw new Error("Akun ini tidak memiliki akses pengecualian maintenance.");
+      }
+      message.style.color="#9be66e";
+      message.textContent="Login berhasil. Membuka toko...";
+      location.replace("/");
+    }catch(error){
+      message.style.color="#ffb6b6";
+      message.textContent=error.message||"Login gagal. Periksa email dan password.";
+    }finally{
+      button.disabled=false;
+      button.textContent="Masuk ke Toko";
+    }
+  });
 })();
 </script>
-</script></body></html>
+</body>
+</html>
