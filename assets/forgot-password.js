@@ -16,7 +16,7 @@ if(isCustomer){
  $("recoveryFoot").href="index.html";$("recoveryFoot").textContent="Kembali ke halaman masuk pelanggan";
  document.title="Lupa Password Pelanggan — DUKUN CHEAT";
 }
-const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:isAdmin?"dukuncheat_admin_auth":"dukuncheat_customer_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 function message(text,type="error"){const el=$("forgotMessage");el.textContent=text;el.className="forgot-message show "+type;}
 async function init(){
  if(!client){message("Layanan autentikasi tidak termuat. Muat ulang halaman.");return;}
