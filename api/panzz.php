@@ -44,8 +44,8 @@ try {
     if(!is_file($configPath)||!is_readable($configPath))throw new RuntimeException('File konfigurasi PANZZ tidak ditemukan di luar public_html.');
     $config=require $configPath;
     if(!is_array($config)||empty($config['api_base'])||empty($config['api_key']))throw new RuntimeException('Konfigurasi PANZZ belum lengkap.');
-    $anonKey=trim((string)($config['supabase_anon_key']??''));
-    if($anonKey==='')throw new RuntimeException('Tambahkan supabase_anon_key ke panzz-config.php untuk mengaktifkan alur fulfillment aman.');
+    $anonKey=trim((string)($_SERVER['HTTP_X_SUPABASE_KEY']??$config['supabase_anon_key']??''));
+    if($anonKey==='')throw new RuntimeException('Kunci publishable Supabase tidak diterima dari panel admin. Muat ulang halaman admin.');
     $auth=$_SERVER['HTTP_AUTHORIZATION']??$_SERVER['REDIRECT_HTTP_AUTHORIZATION']??'';
     if($auth===''&&function_exists('getallheaders')){$h=getallheaders();$auth=$h['Authorization']??$h['authorization']??'';}
     if(!preg_match('/^Bearer\s+(.+)$/i',$auth,$m))respond(401,['ok'=>false,'message'=>'Sesi admin diperlukan.']);
