@@ -14,7 +14,7 @@ try {
 } catch (error) {
   console.error("Supabase gagal diinisialisasi:", error);
 }
-let catalog=[],productDetails={},storeGames=[],selectedOrder=null,joinType="referral",currentUser=null,member=null,memberLoadError="",authMode="login",activeCategory="all",activeGame="all",productBannerIndex=0,productBannerTimer=null,productBannerControlsBound=false;
+let catalog=[],productDetails={},storeGames=[],selectedOrder=null,joinType="referral",currentUser=null,member=null,memberLoadError="",authMode="login",signupTermsRevealed=false,activeCategory="all",activeGame="all",productBannerIndex=0,productBannerTimer=null,productBannerControlsBound=false;
 
 async function init(){
   // Maintenance gate: hanya akun pemilik toko yang sudah diverifikasi Supabase boleh melewati halaman maintenance.
