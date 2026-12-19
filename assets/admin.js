@@ -672,12 +672,15 @@ async function runPanzzOrder(orderCode,action="fulfill",button=null){
 function renderStoreOrders(){
  const labels={pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"};
  const next={pending_payment:["pending_verification","cancelled"],pending_verification:["processing","cancelled"],processing:["cancelled"],completed:[],cancelled:[]};
- const isPanzz=o=>products.some(p=>p.product===o.product&&p.variant===o.variant&&String(p.supplier_code||"").toUpperCase()==="PANZZ"&&/^\d+$/.test(String(p.supplier_variant_id||"")));
+ const panzzMapping=o=>products.find(p=>p.product===o.product&&p.variant===o.variant&&String(p.supplier_code||"").toUpperCase()==="PANZZ");
+ const isPanzzMapped=o=>!!panzzMapping(o);
+ const isPanzzReady=o=>{const p=panzzMapping(o);return !!p&&/^\d+$/.test(String(p.supplier_variant_id||""))&&Number(p.supplier_stock)>0&&["active","available","online"].includes(String(p.supplier_status||"").toLowerCase());};
  $("storeOrdersBody").innerHTML=storeOrders.length?storeOrders.map(o=>{
   const actions=(next[o.status]||[]).map(s=>'<button data-order-status="'+s+'" data-id="'+esc(o.id)+'">'+labels[s]+'</button>').join("");
-  const complete=o.status==="processing"&&!isPanzz(o)?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key manual</button>':"";
-  const panzz=o.status==="processing"&&isPanzz(o)?'<button data-panzz-fulfill="'+esc(o.order_code)+'">Proses / Cek PANZZ</button>':"";
-  return '<tr><td><strong>'+esc(o.order_code)+'</strong><small>'+esc(date(o.created_at))+'</small></td><td><strong>'+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+'</small></td><td>'+esc(o.product)+'<small>'+esc(o.variant)+'</small><small>Detail: '+esc(o.account_detail||"-")+'</small></td><td>'+money(Number(o.unit_price)*Number(o.quantity))+'<small>'+esc(o.payment_method)+'</small></td><td>'+badge(o.status)+'</td><td><div class="admin-actions">'+actions+panzz+complete+'</div></td></tr>';
+  const complete=o.status==="processing"&&!isPanzzReady(o)?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key manual</button>':"";
+  const panzz=o.status==="processing"&&isPanzzReady(o)?'<button data-panzz-fulfill="'+esc(o.order_code)+'">Proses / Cek PANZZ</button>':"";
+  const panzzHold=o.status==="processing"&&isPanzzMapped(o)&&!isPanzzReady(o)?'<small>Fulfillment PANZZ ditahan: stok 0/tidak diketahui atau varian nonaktif.</small>':"";
+  return '<tr><td><strong>'+esc(o.order_code)+'</strong><small>'+esc(date(o.created_at))+'</small></td><td><strong>'+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+'</small></td><td>'+esc(o.product)+'<small>'+esc(o.variant)+'</small><small>Detail: '+esc(o.account_detail||"-")+'</small></td><td>'+money(Number(o.unit_price)*Number(o.quantity))+'<small>'+esc(o.payment_method)+'</small></td><td>'+badge(o.status)+panzzHold+'</td><td><div class="admin-actions">'+actions+panzz+complete+'</div></td></tr>';
  }).join(""):'<tr><td colspan="6" class="admin-empty">Belum ada pesanan yang dibuat melalui toko.</td></tr>';
  $("storeOrdersBody").querySelectorAll("[data-order-status]").forEach(b=>b.addEventListener("click",async()=>{
   const label=labels[b.dataset.orderStatus];
@@ -694,8 +697,8 @@ function renderStoreOrders(){
   try{await rpc("admin_complete_store_order_from_keys",{p_order_id:b.dataset.id,p_admin_note:note});await loadAll();notice("Key berhasil dialokasikan. Pesanan selesai dan key dapat dilihat pelanggan melalui Lacak Pesanan.","success");}
   catch(e){notice("Gagal mengirim key: "+e.message+" Pesanan tetap belum selesai dan key tidak dialokasikan jika stok kurang.","error");b.disabled=false;}
  }));
- // Automatic first attempt for processing PANZZ orders while the admin panel is open.
- storeOrders.filter(o=>o.status==="processing"&&isPanzz(o)).forEach(o=>{
+ // Automatically submit/poll ready PANZZ orders while the admin dashboard is open.
+ storeOrders.filter(o=>o.status==="processing"&&isPanzzReady(o)).forEach(o=>{
   if(!panzzAutoStarted.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill").finally(()=>panzzAutoStarted.delete(o.order_code));}
  });
 }
