@@ -17,6 +17,26 @@ try {
 let catalog=[],productDetails={},storeGames=[],selectedOrder=null,joinType="referral",currentUser=null,member=null,memberLoadError="",authMode="login",activeCategory="all",activeGame="all",productBannerIndex=0,productBannerTimer=null,productBannerControlsBound=false;
 
 async function init(){
+  // Maintenance gate: hanya akun pemilik toko yang sudah diverifikasi Supabase boleh melewati halaman maintenance.
+  try {
+    const maintenanceEnabled = window.__DUKUN_MAINTENANCE_CHECK__
+      ? await window.__DUKUN_MAINTENANCE_CHECK__
+      : false;
+    if (maintenanceEnabled) {
+      if (!supabaseClient) { location.replace("/maintenance.html"); return; }
+      const verified = await supabaseClient.auth.getUser();
+      const ownerEmail = String(verified.data?.user?.email || "").toLowerCase();
+      if (verified.error || ownerEmail !== "rifkykawitwicaksono@gmail.com") {
+        location.replace("/maintenance.html");
+        return;
+      }
+    }
+    document.documentElement.classList.remove("maintenance-check");
+  } catch (maintenanceError) {
+    console.error("Pemeriksaan akses maintenance gagal:", maintenanceError);
+    location.replace("/maintenance.html");
+    return;
+  }
   $("year").textContent=new Date().getFullYear();
   $("contactLink").href="https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent("Halo admin DUKUN CHEAT, saya ingin bertanya.");
   loadSiteAnnouncements();
