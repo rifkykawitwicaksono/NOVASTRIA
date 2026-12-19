@@ -66,6 +66,7 @@ $("saleForm").addEventListener("submit",createSale);
     if(allowed!==true){notice("Akses ditolak. Akun ini tidak memiliki hak Admin DUKUN CHEAT. Silakan gunakan akun admin.","error");$("adminIdentity").textContent="Akun bukan admin";setTimeout(()=>location.replace("admin-login.html?reason=not-admin"),1200);return;}
     $("adminPanel").hidden=false;notice("Hak admin terverifikasi. Memuat modul operasional...","success");
     await loadAll();
+    setInterval(async()=>{try{storeOrders=await rpc("admin_list_store_orders")||[];renderStoreOrders();}catch(refreshError){console.warn("Pembaruan pesanan otomatis gagal:",refreshError.message||refreshError);}},30000);
   }catch(e){notice("Gagal memeriksa hak admin / memuat sistem: "+e.message+". Pastikan setup-admin.sql dan admin-controller-v2.sql sudah dijalankan.","error");}
 }
 function showTab(name){
@@ -695,7 +696,7 @@ function renderStoreOrders(){
  }));
  // Automatic first attempt for processing PANZZ orders while the admin panel is open.
  storeOrders.filter(o=>o.status==="processing"&&isPanzz(o)).forEach(o=>{
-  if(!panzzAutoStarted.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill");}
+  if(!panzzAutoStarted.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill").finally(()=>panzzAutoStarted.delete(o.order_code));}
  });
 }
 function populateCheatKeyProducts(){
