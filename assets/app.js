@@ -769,12 +769,12 @@ function openOrder(product){
   const reseller=member?.resellerActive===true,price=reseller?product.resellerPrice:product.publicPrice;
   const validPrice=Number.isSafeInteger(Number(price))&&Number(price)>0;
   $("orderTitle").textContent=product.product;
-  $("orderDescription").textContent="Varian: "+product.variant+" — "+(validPrice?money(Number(price)):"Harga perlu dikonfirmasi admin")+". "+(reseller?"Jika pesanan berhasil, saldo reseller dipotong otomatis dan detail diteruskan ke WhatsApp.":"Pindai QRIS yang ditampilkan untuk membayar. Pesanan tercatat dan dapat dilacak dengan kode unik.");
+  $("orderDescription").textContent="Varian: "+product.variant+" — "+(validPrice?money(Number(price)):"Harga perlu dikonfirmasi admin")+". "+(reseller?"Jika pesanan berhasil, saldo reseller dipotong otomatis dan pesanan langsung tercatat.":"Pindai QRIS yang ditampilkan untuk membayar. Pesanan tercatat dan dapat dilacak dengan kode unik.");
   $("orderProductDetails").innerHTML=renderOrderProductDetails(product.product);
   const paymentBox=$("orderPaymentInstructions"),resellerNote=$("resellerWalletNotice");
   paymentBox.hidden=reseller||!validPrice;
   resellerNote.hidden=!reseller;
-  $("sendOrder").textContent=reseller?"Potong saldo & lanjut WhatsApp":"Buat pesanan & tampilkan QR";
+  $("sendOrder").textContent=reseller?"Potong saldo":"Buat pesanan & tampilkan QR";
   if(!reseller&&validPrice){
     const walletQris=$("walletPaymentInstructions")?.querySelector("img");
     if(walletQris)$("orderQrisImage").src=walletQris.src;
@@ -818,12 +818,9 @@ async function sendOrder(){
     $("orderCreatedCode").innerHTML="<strong>Kode pesanan kamu</strong><div style='font-size:24px;font-weight:800;letter-spacing:2px;margin:8px 0'>"+esc(code)+"</div><span class='fineprint'>Simpan kode ini untuk melacak status pesanan.</span>";
     if(reseller){
       const balance=Number(order.wallet_balance);
-      const msg="Halo admin DUKUN CHEAT, pesanan reseller saya berhasil dibuat dan saldo sudah dipotong otomatis.\nKode Pesanan: "+code+"\nProduk: "+selectedOrder.product+"\nVarian: "+selectedOrder.variant+"\nJumlah: 1\nTotal terpotong: "+money(total)+"\nSisa saldo: "+money(balance)+"\nNama: "+name+"\nWhatsApp: "+phone+"\nDetail akun: "+(detail||"-");
-      const waUrl="https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(msg);
-      if(waWindow)waWindow.location.href=waUrl;
-      else alert("Pesanan berhasil dan saldo sudah dipotong. Kode: "+code+". Popup WhatsApp diblokir; hubungi admin melalui tombol WhatsApp.");
-      $("resellerWalletNotice").textContent="Pesanan berhasil dibuat. Saldo dipotong "+money(total)+". Sisa saldo: "+money(balance)+". Detail pesanan diteruskan ke WhatsApp.";
+      $("resellerWalletNotice").textContent="Pesanan berhasil dibuat. Saldo dipotong "+money(total)+". Sisa saldo: "+money(balance)+". Kode pesanan: "+code+".";
       $("resellerWalletNotice").hidden=false;
+      $("sendOrder").hidden=true;
     }else{
       $("orderPaymentInstructions").hidden=false;
       $("orderPaymentAmount").textContent=money(total);
@@ -832,12 +829,11 @@ async function sendOrder(){
       $("sendOrder").hidden=true;
     }
   }catch(error){
-    if(waWindow)waWindow.close();
     console.error("Pembuatan pesanan gagal:",error);
     alert("Pesanan belum dibuat: "+(error.message||"Terjadi kesalahan")+". Periksa saldo, status reseller, dan migration checkout-wallet-v2.sql.");
   }finally{
     button.disabled=false;
-    button.textContent=reseller?"Potong saldo & lanjut WhatsApp":"Buat pesanan & tampilkan QR";
+    button.textContent=reseller?"Potong saldo":"Buat pesanan & tampilkan QR";
   }
 }
 
