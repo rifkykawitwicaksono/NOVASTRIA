@@ -2,7 +2,17 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b18">
-<meta name="description" content="DUKUN CHEAT Premium Digital Store"><title>DUKUN CHEAT — Premium Digital Store</title>
+<meta name="description" content="DUKUN CHEAT Premium Digital Store">
+<style>html.maintenance-check body{visibility:hidden}</style>
+<script>
+(function(){
+  document.documentElement.classList.add("maintenance-check");
+  window.__DUKUN_MAINTENANCE_CHECK__ = fetch("https://elnogtjicbnnvmtdkvyl.supabase.co/rest/v1/site_maintenance?id=eq.1&select=enabled",{
+    method:"GET",cache:"no-store",headers:{"apikey":"sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN"}
+  }).then(function(r){if(!r.ok)throw new Error("Maintenance status unavailable");return r.json();})
+    .then(function(rows){return !!(rows&&rows[0]&&rows[0].enabled);});
+})();
+</script><title>DUKUN CHEAT — Premium Digital Store</title>
 <link rel="stylesheet" href="assets/style.css?v=focused-game-catalog-v2">
 </head>
 <body>
