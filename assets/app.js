@@ -8,7 +8,7 @@ let supabaseClient = null;
 try {
   if (window.supabase && typeof window.supabase.createClient === "function") {
     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      auth: { storageKey: "dukuncheat_customer_auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
   }
 } catch (error) {
