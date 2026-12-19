@@ -147,7 +147,28 @@
         <label>Email<input id="authEmail" type="email" autocomplete="email" placeholder="nama@email.com" required></label>
         <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Minimal 8 karakter" required></label>
         <label class="signup-only" hidden>Kode referral pengundang (opsional)<input id="authInviteCode" placeholder="Contoh: NVA12345"></label>
-        <label class="signup-only terms-acceptance" hidden><input id="acceptPurchaseTerms" type="checkbox" required> Saya telah membaca dan menyetujui <a href="#faq" target="_blank" rel="noopener">Syarat &amp; Ketentuan Pembelian</a> DUKUN CHEAT.</label>
+        <div class="signup-terms-review" id="signupTermsReview" hidden>
+          <div class="faq-terms-content">
+            <h3>DUKUN CHEAT</h3>
+            <h4>SYARAT &amp; KETENTUAN PEMBELIAN</h4>
+            <p><strong>WAJIB DIBACA SEBELUM MELAKUKAN PEMBELIAN!</strong></p>
+            <h4>1. PRODUK YANG DIJUAL</h4>
+            <p>Kami hanya menjual akses key atau kode aktivasi. Kami tidak menjual akun game maupun menjamin layanan resmi dari pihak pengembang game.</p>
+            <h4>2. RISIKO PENGGUNAAN</h4>
+            <p>Setiap game memiliki kebijakan dan aturan masing-masing. Penggunaan aplikasi modifikasi atau pihak ketiga (CHEAT) memiliki risiko, termasuk pembatasan hingga pemblokiran (BANNED) akun.</p>
+            <h4>3. TANGGUNG JAWAB PENGGUNA</h4>
+            <p>Keamanan akun, perangkat, dan konsekuensi penggunaan aplikasi sepenuhnya menjadi tanggung jawab pengguna. Pastikan memahami risiko sebelum menggunakan produk.</p>
+            <h4>4. PERIKSA SEBELUM MEMBELI</h4>
+            <p>Pastikan game, perangkat, versi aplikasi, dan kompatibilitas produk sudah sesuai. Tanyakan kepada admin apabila masih ada hal yang belum dipahami.</p>
+            <h4>5. KETENTUAN AKSES KEY</h4>
+            <p>Setiap key memiliki ketentuan penggunaan, masa aktif, dan batas pemakaian sesuai informasi produk. Jangan membagikan key kepada orang lain.</p>
+            <h4>6. KEBIJAKAN REFUND</h4>
+            <p>Setelah akses key dikirimkan atau saldo digunakan untuk pemrosesan pesanan, transaksi tidak dapat dibatalkan dan saldo tidak dapat dikembalikan, kecuali diwajibkan oleh ketentuan hukum yang berlaku atau terdapat kesepakatan lain dari toko.</p>
+            <div class="faq-terms-warning"><h4>⚠️ PERHATIAN PENTING</h4><p>Dengan melakukan pembelian, pelanggan dianggap telah membaca, memahami, dan menyetujui seluruh syarat dan ketentuan di atas.</p><p><strong>JANGAN TERBURU-BURU MEMBELI!</strong><br>BACA • PAHAMI • PASTIKAN • BARU BELI</p></div>
+            <p><strong>DUKUN CHEAT</strong><br>Pusat Penjualan Software, Tools, dan Produk Digital</p>
+          </div>
+          <label class="signup-only terms-acceptance" id="signupTermsConsent" hidden><input id="acceptPurchaseTerms" type="checkbox"> Saya telah membaca dan menyetujui seluruh Syarat &amp; Ketentuan Pembelian DUKUN CHEAT.</label>
+        </div>
         <p class="auth-forgot-link" id="customerForgotLink"><a href="forgot-password.html?source=customer">Lupa password?</a></p>
         <button class="btn btn-primary full" id="authSubmit" type="submit">Masuk</button>
       </form>
@@ -189,5 +210,5 @@
 <dialog id="joinDialog"><div class="dialog-head"><div><span class="eyebrow" id="joinEyebrow">PROGRAM REFERRAL DUKUN CHEAT</span><h2 id="joinTitle">GABUNG REFERRAL MEMBER</h2></div><button class="icon-close" data-close="joinDialog" aria-label="Tutup">×</button></div><div class="dialog-body"><div class="status-card referral-join-summary" id="joinSummary"></div><p id="joinAccountNote" class="fineprint"></p><button class="btn btn-primary full referral-join-button" id="requestJoin" type="button">GABUNG SEKARANG</button><p id="joinFootnote" class="fineprint">Keanggotaan reseller tidak aktif sebelum pembayaran diperiksa dan diverifikasi admin.</p></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/app.js?v=maintenance-owner-bypass-v1"></script>
+<script src="assets/app.js?v=signup-terms-review-20261219"></script>
 </body></html>
