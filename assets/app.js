@@ -684,9 +684,12 @@ function setAuthMode(mode){
   document.querySelectorAll(".signup-only").forEach(el=>el.hidden=!signup);
   $("authName").required=signup;
   $("authPhone").required=signup;
-  $("acceptPurchaseTerms").required=signup;
-  if(!signup) $("acceptPurchaseTerms").checked=false;
-  $("authSubmit").textContent=signup?"Daftar akun":"Masuk";
+  signupTermsRevealed=false;
+  $("signupTermsReview").hidden=true;
+  $("signupTermsConsent").hidden=true;
+  $("acceptPurchaseTerms").required=false;
+  $("acceptPurchaseTerms").checked=false;
+  $("authSubmit").textContent=signup?"Lanjutkan":"Masuk";
   $("authPassword").autocomplete=signup?"new-password":"current-password";
   $("customerForgotLink").hidden=signup;
   $("loginModeBtn").classList.toggle("active",!signup);
@@ -713,6 +716,22 @@ function getReferralDeviceToken(){
 
 async function handleAuthSubmit(event){
   event.preventDefault();
+  if(authMode==="signup"&&!signupTermsRevealed){
+    const form=$("authForm");
+    if(!form.reportValidity())return;
+    signupTermsRevealed=true;
+    $("signupTermsReview").hidden=false;
+    $("signupTermsConsent").hidden=false;
+    $("acceptPurchaseTerms").required=true;
+    $("authSubmit").textContent="Daftar akun";
+    $("signupTermsReview").scrollIntoView({behavior:"smooth",block:"nearest"});
+    setAuthMessage("Baca seluruh Syarat & Ketentuan di atas, lalu centang persetujuan untuk melanjutkan.");
+    return;
+  }
+  if(authMode==="signup"&&!$("acceptPurchaseTerms").checked){
+    setAuthMessage("Anda harus menyetujui Syarat & Ketentuan Pembelian sebelum mendaftar.");
+    return;
+  }
   if (!supabaseClient) {
     setAuthMessage("Layanan akun belum termuat. Katalog tetap bisa digunakan; coba muat ulang halaman.");
     return;
