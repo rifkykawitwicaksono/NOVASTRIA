@@ -8,11 +8,10 @@
 <script>
 (function(){
   document.documentElement.classList.add("maintenance-check");
-  fetch("https://elnogtjicbnnvmtdkvyl.supabase.co/rest/v1/site_maintenance?id=eq.1&select=enabled",{
+  window.__DUKUN_MAINTENANCE_CHECK__ = fetch("https://elnogtjicbnnvmtdkvyl.supabase.co/rest/v1/site_maintenance?id=eq.1&select=enabled",{
     method:"GET",cache:"no-store",headers:{"apikey":"sb_publishable_eXJER2D0pVt3Yk8nXzelZA_Sctr9AkN"}
   }).then(function(r){if(!r.ok)throw new Error("Maintenance status unavailable");return r.json();})
-  .then(function(rows){if(rows&&rows[0]&&rows[0].enabled){location.replace("/maintenance.html");return;}document.documentElement.classList.remove("maintenance-check");})
-  .catch(function(error){console.warn("Pemeriksaan maintenance gagal; toko tetap ditampilkan.",error);document.documentElement.classList.remove("maintenance-check");});
+    .then(function(rows){return !!(rows&&rows[0]&&rows[0].enabled);});
 })();
 </script><title>DUKUN CHEAT — Premium Digital Store</title>
 <link rel="stylesheet" href="assets/style.css?v=focused-game-catalog-v2">
