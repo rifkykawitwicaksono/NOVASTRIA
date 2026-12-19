@@ -7,7 +7,7 @@ const date=v=>v?new Date(v).toLocaleString("id-ID",{dateStyle:"medium",timeStyle
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:"dukuncheat_admin_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let activeProductGame="free fire",storeGames=[];
-let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[],cheatKeys=[];\nconst panzzAutoStarted=new Set();
+let members=[],payments=[],commissions=[],payouts=[],products=[],productDetails=new Map(),productOperationalStatuses=new Map(),productGames=new Map(),overview={},sales=[],storeOrders=[],payoutRequests=[],salesSummary={},walletDeposits=[],allTransactions=[],referralProgress=[],referralBonusBatches=[],siteAnnouncements=[],cheatKeys=[];\nconst panzzAutoStarted=new Set(),panzzAutoBlocked=new Set();
 function notice(message,type=""){const el=$("adminNotice");el.textContent=message;el.className="admin-alert "+type;}
 function badge(status){return '<span class="admin-badge '+esc(status)+'">'+esc(({active:"Aktif",inactive:"Nonaktif",none:"Belum ada",pending:"Menunggu",verified:"Terverifikasi",rejected:"Ditolak",approved:"Disetujui",paid:"Dibayar",blocked:"Diblokir",pending_payment:"Menunggu pembayaran",pending_verification:"Menunggu verifikasi",processing:"Diproses",completed:"Selesai",cancelled:"Dibatalkan"}[status]||status))+'</span>';}
 async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
@@ -657,6 +657,7 @@ function renderSales(){
  }));
 }
 async function runPanzzOrder(orderCode,action="fulfill",button=null){
+ if(button)panzzAutoBlocked.delete(orderCode);
  if(button){button.disabled=true;button.textContent="Mengirim...";}
  try{
   const {data,error}=await db.auth.getSession();
@@ -666,7 +667,7 @@ async function runPanzzOrder(orderCode,action="fulfill",button=null){
   if(!response.ok||!result.ok)throw new Error(result.message||"Pemrosesan PANZZ gagal.");
   notice(result.message||"Status PANZZ diperbarui.",result.status==="completed"?"success":"");
   await loadAll();
- }catch(e){notice("PANZZ "+orderCode+": "+(e.message||"Gagal memproses pesanan."),"error");}
+ }catch(e){panzzAutoBlocked.add(orderCode);notice("PANZZ "+orderCode+": "+(e.message||"Gagal memproses pesanan."),"error");}
  finally{if(button){button.disabled=false;button.textContent="Proses / Cek PANZZ";}}
 }
 function renderStoreOrders(){
@@ -699,7 +700,7 @@ function renderStoreOrders(){
  }));
  // Automatically submit/poll ready PANZZ orders while the admin dashboard is open.
  storeOrders.filter(o=>o.status==="processing"&&isPanzzReady(o)).forEach(o=>{
-  if(!panzzAutoStarted.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill").finally(()=>panzzAutoStarted.delete(o.order_code));}
+  if(!panzzAutoStarted.has(o.order_code)&&!panzzAutoBlocked.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill").finally(()=>panzzAutoStarted.delete(o.order_code));}
  });
 }
 function populateCheatKeyProducts(){
