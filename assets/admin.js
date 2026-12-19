@@ -660,7 +660,7 @@ async function runPanzzOrder(orderCode,action="fulfill",button=null){
  try{
   const {data,error}=await db.auth.getSession();
   if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Login ulang.");
-  const response=await fetch("api/panzz.php",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,order_code:orderCode}),cache:"no-store"});
+  const response=await fetch("api/panzz.php",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"X-Supabase-Key":SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"},body:JSON.stringify({action,order_code:orderCode}),cache:"no-store"});
   const result=await response.json().catch(()=>({ok:false,message:"Respons server bukan JSON."}));
   if(!response.ok||!result.ok)throw new Error(result.message||"Pemrosesan PANZZ gagal.");
   notice(result.message||"Status PANZZ diperbarui.",result.status==="completed"?"success":"");
@@ -841,7 +841,7 @@ async function runPanzz(action){
     const {data,error}=await db.auth.getSession();
     if(error||!data.session?.access_token)throw new Error("Sesi admin berakhir. Silakan login ulang.");
     const response=await fetch("api/panzz.php?action="+encodeURIComponent(action),{
-      method:"GET",headers:{"Authorization":"Bearer "+data.session.access_token},cache:"no-store"
+      method:"GET",headers:{"Authorization":"Bearer "+data.session.access_token,"X-Supabase-Key":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"
     });
     const rawResponse=await response.text();let result;
     try{result=JSON.parse(rawResponse);}catch{
