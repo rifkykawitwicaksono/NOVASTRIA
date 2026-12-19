@@ -97,7 +97,7 @@ async function boot(){
  document.addEventListener("pointerdown",unlockAudio,true);
  document.addEventListener("keydown",unlockAudio,true);
  document.addEventListener("touchstart",unlockAudio,true);
- client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"dukuncheat_admin_auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  // Tunggu sesi dan pemeriksaan admin pada halaman utama selesai.
  for(let i=0;i<20;i++){
   const {data}=await client.auth.getSession();
