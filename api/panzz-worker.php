@@ -261,7 +261,7 @@ try {
     }
 
     $orders = supaRows(supa($cfg,
-        'store_orders?status=eq.processing&select=id,order_code,product,variant,quantity,status,delivery_code&order=created_at.asc&limit=' . MAX_ORDERS_PER_RUN
+        'store_orders?status=eq.processing&select=id,order_code,product,variant,quantity,status,delivery_code&order=created_at.asc&limit=100
     ), 'Ambil daftar pesanan');
     $processed = 0;
     foreach ($orders as $order) {
