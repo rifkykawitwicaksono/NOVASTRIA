@@ -122,13 +122,15 @@ function processOrder(array $cfg, array $order): string {
         '&variant=eq.' . rawurlencode((string)$order['variant']) .
         '&select=id,product,variant&limit=3'
     ), 'Baca produk toko');
+    if (count($products) === 0) return 'bukan produk PANZZ';
     if (count($products) !== 1) return 'ditahan: produk toko tidak ditemukan atau ganda';
 
     $mappings = supaRows(supa($cfg,
         'store_product_supplier_data?store_product_id=eq.' . rawurlencode((string)$products[0]['id']) .
         '&supplier_code=eq.PANZZ&select=supplier_product_id,supplier_variant_id,supplier_stock,supplier_status&limit=3'
     ), 'Baca pemetaan PANZZ');
-    if (count($mappings) !== 1) return 'ditahan: pemetaan PANZZ tidak ditemukan atau ganda';
+    if (count($mappings) === 0) return 'bukan produk PANZZ';
+    if (count($mappings) !== 1) return 'ditahan: pemetaan PANZZ ganda';
     $map = $mappings[0];
     $variantId = trim((string)($map['supplier_variant_id'] ?? ''));
     $stock = trim((string)($map['supplier_stock'] ?? ''));
@@ -144,7 +146,7 @@ function processOrder(array $cfg, array $order): string {
     $saved = $savedRows[0] ?? [];
     $savedStatus = strtolower(trim((string)($saved['supplier_status'] ?? '')));
     $supplierId = trim((string)($saved['supplier_order_id'] ?? ''));
-    if (in_array($savedStatus, ['completed', 'failed', 'partial', 'needs_review'], true)) return 'dilewati: status supplier ' . $savedStatus;
+    if (in_array($savedStatus, ['completed', 'failed', 'partial', 'needs_review', 'cancelled', 'out_of_stock', 'maintenance'], true)) return 'dilewati: status supplier ' . $savedStatus;
 
     $qty = max(1, (int)($order['quantity'] ?? 1));
     $attempt = (int)($saved['attempt_count'] ?? 0);
@@ -263,6 +265,7 @@ try {
     ), 'Ambil daftar pesanan');
     $processed = 0;
     foreach ($orders as $order) {
+        if ($processed >= MAX_ORDERS_PER_RUN) break;
         $code = strtoupper(trim((string)($order['order_code'] ?? '')));
         if (!preg_match('/^RKW-[0-9]{7}$/', $code)) continue;
         if (in_array($code, HELD_ORDER_CODES, true)) {
@@ -273,11 +276,12 @@ try {
         try {
             $result = processOrder($cfg, $order);
             logLine($code . ' ' . $result);
-            $processed++;
+            if ($result !== 'bukan produk PANZZ') $processed++;
         } catch (Throwable $e) {
             $errorStatus = strpos($e->getMessage(), 'perlu pemeriksaan Admin') !== false ? 'needs_review' : 'processing';
             markError($cfg, $order, $e->getMessage(), $errorStatus);
             logLine($code . ' error: ' . $e->getMessage());
+            $processed++;
         }
     }
     logLine('Selesai. ' . $processed . ' pesanan diperiksa dari ' . count($orders) . ' kandidat.');
