@@ -251,3 +251,9 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 
 /* Tombol produk maintenance tidak dapat ditekan */
 .product-card button:disabled,.product-banner-order:disabled{opacity:.62;cursor:not-allowed;filter:saturate(.65);transform:none}
+
+/* Logo dan ikon: statis, tajam, tanpa efek gerak/glow. */
+.brand img,.product-icon img,.product-banner-icon img{display:block;animation:none!important;transform:none!important;filter:none!important;transition:none!important;image-rendering:auto;}
+.brand img{width:48px;height:48px;flex:0 0 48px;object-fit:contain;}
+.product-icon img,.product-banner-icon img{object-fit:contain;}
+@media(max-width:700px){.brand img{width:42px;height:42px;flex-basis:42px;}}
