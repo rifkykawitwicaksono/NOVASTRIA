@@ -92,7 +92,7 @@ try {
         $q=trim((string)($input['q']??''));$url=$base.'/products'.($q!==''?'?q='.rawurlencode($q):'');
         $result=httpJson($url,$headers);
     }elseif($action==='fulfill'||$action==='check'){
-        if($method!=='POST')respond(405,['ok'=>false,'message'=>'Gunakan POST untuk pesanan PANZZ.']);
+        respond(409,['ok'=>false,'message'=>'Pemrosesan pesanan PANZZ kini dijalankan oleh Cron Worker server. Gunakan panel Admin hanya untuk memantau status.']);
         $code=strtoupper(trim((string)($input['order_code']??'')));
         if(!preg_match('/^RKW-[0-9]{7}$/',$code))respond(400,['ok'=>false,'message'=>'Kode pesanan tidak valid.']);
         $ctx=rpcData(rpc('admin_get_panzz_fulfillment_context',['p_order_code'=>$code],$token,$anonKey),'Gagal membaca pesanan.');
