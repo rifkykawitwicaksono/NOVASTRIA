@@ -809,7 +809,7 @@ function normalizePanzzCatalog(items){
         raw_variant:v,
         supplier_price:Number.isFinite(price)&&price>=0?Math.round(price):null,
         supplier_stock:v.stock??p.stock??null,
-        supplier_status:String(v.status??p.status??((v.maintenance===true||p.maintenance===true)?"maintenance":"available"))
+        supplier_status:((v.maintenance===true||p.maintenance===true||String(v.maintenance??p.maintenance??"").toLowerCase()==="true")?"maintenance":String(v.status??p.status??"available"))
       });
     }
   }
