@@ -794,10 +794,19 @@ function normalizePanzzCatalog(items){
       const variant=String(v.name??v.variant??v.duration??v.title??v.id??"Default").trim();
       const rawPrice=v.price??p.price??null;
       const price=rawPrice===null||rawPrice===""?null:Number(String(rawPrice).replace(/[^0-9.-]/g,""));
+      const durationMatch=variant.match(/(\\d+)\\s*(jam|hari|hour|hours|day|days|bulan|month|months|tahun|year|years)\\b/i);
+      const durationUnit=durationMatch?({jam:"jam",hour:"jam",hours:"jam",hari:"hari",day:"hari",days:"hari",bulan:"bulan",month:"bulan",months:"bulan",tahun:"tahun",year:"tahun",years:"tahun"}[durationMatch[2].toLowerCase()]||null):null;
       rows.push({
         product,variant,
         supplier_product_id:productId===null?null:String(productId),
         supplier_variant_id:String(v.id??v.variant_id??v.variantId??productId??(product+"::"+variant)),
+        supplier_product_name:product,
+        supplier_variant_name:variant,
+        duration_value:durationMatch?Number(durationMatch[1]):null,
+        duration_unit:durationUnit,
+        duration_label:durationMatch?durationMatch[0]:null,
+        raw_product:p,
+        raw_variant:v,
         supplier_price:Number.isFinite(price)&&price>=0?Math.round(price):null,
         supplier_stock:v.stock??p.stock??null,
         supplier_status:String(v.status??p.status??((v.maintenance===true||p.maintenance===true)?"maintenance":"available"))
@@ -809,6 +818,25 @@ function normalizePanzzCatalog(items){
 async function syncPanzzCatalog(items){
   const rows=normalizePanzzCatalog(items);
   if(!rows.length)throw new Error("Tidak ada produk/varian valid yang dapat disimpan.");
+  // Simpan metadata katalog PANZZ secara terpisah; tidak menyentuh harga atau pemetaan produk toko.
+  const catalogRows=rows.filter(row=>row.supplier_product_id&&row.supplier_variant_id).map(row=>({
+    supplier_code:"PANZZ",
+    supplier_product_id:row.supplier_product_id,
+    supplier_variant_id:row.supplier_variant_id,
+    supplier_product_name:row.supplier_product_name,
+    supplier_variant_name:row.supplier_variant_name,
+    duration_value:row.duration_value,
+    duration_unit:row.duration_unit,
+    duration_label:row.duration_label,
+    raw_product:row.raw_product,
+    raw_variant:row.raw_variant,
+    synced_at:new Date().toISOString(),
+    updated_at:new Date().toISOString()
+  }));
+  if(catalogRows.length){
+    const {error:catalogError}=await db.from("store_supplier_catalog_variants").upsert(catalogRows,{onConflict:"supplier_code,supplier_product_id,supplier_variant_id"});
+    if(catalogError)throw new Error("Gagal menyimpan nama/durasi katalog PANZZ: "+catalogError.message);
+  }
   const {data:existingSupplier,error:supplierError}=await db.from("store_product_supplier_data").select("*").eq("supplier_code","PANZZ");
   if(supplierError)throw supplierError;
   const {data:existingProducts,error:productsError}=await db.from("store_products").select("id,product,variant,public_price,reseller_price,in_stock,is_active,sort_order,is_recommended");
