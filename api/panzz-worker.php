@@ -106,7 +106,7 @@ function markError(array $cfg, array $order, string $message, string $status = '
         $attempt = (int)($existing[0]['attempt_count'] ?? 0);
         saveSupplier($cfg, $order['id'], $order['order_code'], [
             'supplier_status' => $status,
-            'last_error' => mb_substr($message, 0, 1000),
+            'last_error' => substr($message, 0, 1000),
             'attempt_count' => $attempt
         ]);
     } catch (Throwable $ignored) {
