@@ -794,7 +794,7 @@ function normalizePanzzCatalog(items){
       const variant=String(v.name??v.variant??v.duration??v.title??v.id??"Default").trim();
       const rawPrice=v.price??p.price??null;
       const price=rawPrice===null||rawPrice===""?null:Number(String(rawPrice).replace(/[^0-9.-]/g,""));
-      const durationMatch=variant.match(/(\\d+)\\s*(jam|hari|hour|hours|day|days|bulan|month|months|tahun|year|years)\\b/i);
+      const durationMatch=variant.match(/(\d+)\s*(jam|hari|hour|hours|day|days|bulan|month|months|tahun|year|years)\b/i);
       const durationUnit=durationMatch?({jam:"jam",hour:"jam",hours:"jam",hari:"hari",day:"hari",days:"hari",bulan:"bulan",month:"bulan",months:"bulan",tahun:"tahun",year:"tahun",years:"tahun"}[durationMatch[2].toLowerCase()]||null):null;
       rows.push({
         product,variant,
