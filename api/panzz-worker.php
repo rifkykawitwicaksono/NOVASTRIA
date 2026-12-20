@@ -178,8 +178,7 @@ function processOrder(array $cfg, array $order): string {
             ]);
             if ($response['status'] < 200 || $response['status'] >= 300 || (($response['data']['success'] ?? true) === false)) {
                 $detail = (string)($response['data']['message'] ?? $response['data']['code'] ?? ('HTTP ' . $response['status']));
-                markError($cfg, $order, 'PANZZ belum menerima pesanan: ' . $detail, 'needs_review');
-                throw new RuntimeException('PANZZ menolak pengiriman; perlu pemeriksaan Admin.');
+                throw new RuntimeException('PANZZ menolak pengiriman; perlu pemeriksaan Admin. ' . $detail);
             }
         }
     }
@@ -276,7 +275,8 @@ try {
             logLine($code . ' ' . $result);
             $processed++;
         } catch (Throwable $e) {
-            markError($cfg, $order, $e->getMessage(), 'processing');
+            $errorStatus = strpos($e->getMessage(), 'perlu pemeriksaan Admin') !== false ? 'needs_review' : 'processing';
+            markError($cfg, $order, $e->getMessage(), $errorStatus);
             logLine($code . ' error: ' . $e->getMessage());
         }
     }
