@@ -688,7 +688,7 @@ function renderStoreOrders(){
  $("storeOrdersBody").innerHTML=storeOrders.length?storeOrders.map(o=>{
   const actions=(next[o.status]||[]).map(s=>'<button data-order-status="'+s+'" data-id="'+esc(o.id)+'">'+labels[s]+'</button>').join("");
   const complete=o.status==="processing"&&!isPanzzReady(o)?'<button data-order-complete data-id="'+esc(o.id)+'">Selesaikan + kirim key manual</button>':"";
-  const panzz=o.status==="processing"&&isPanzzReady(o)?'<button data-panzz-fulfill="'+esc(o.order_code)+'">Proses / Cek PANZZ</button>':"";
+  const panzz=o.status==="processing"&&isPanzzReady(o)?'<small>Otomatis diproses oleh Cron Jobs.</small>':"";
   const panzzHold=o.status==="processing"&&isPanzzMapped(o)&&!isPanzzReady(o)?'<small>Fulfillment PANZZ ditahan: stok 0/tidak diketahui atau varian nonaktif.</small>':"";
   return '<tr><td><strong>'+esc(o.order_code)+'</strong><small>'+esc(date(o.created_at))+'</small></td><td><strong>'+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+'</small></td><td>'+esc(o.product)+'<small>'+esc(o.variant)+'</small><small>Detail: '+esc(o.account_detail||"-")+'</small></td><td>'+money(Number(o.unit_price)*Number(o.quantity))+'<small>'+esc(o.payment_method)+'</small></td><td>'+badge(o.status)+panzzHold+'</td><td><div class="admin-actions">'+actions+panzz+complete+'</div></td></tr>';
  }).join(""):'<tr><td colspan="6" class="admin-empty">Belum ada pesanan yang dibuat melalui toko.</td></tr>';
@@ -699,7 +699,7 @@ function renderStoreOrders(){
   try{await rpc("admin_update_store_order",{p_order_id:b.dataset.id,p_status:b.dataset.orderStatus,p_admin_note:note});await loadAll();notice("Status pesanan diperbarui menjadi "+label+".","success");}
   catch(e){notice("Gagal memperbarui status: "+e.message,"error");}
  }));
- $("storeOrdersBody").querySelectorAll("[data-panzz-fulfill]").forEach(b=>b.addEventListener("click",()=>runPanzzOrder(b.dataset.panzzFulfill,"fulfill",b)));
+
  $("storeOrdersBody").querySelectorAll("[data-order-complete]").forEach(b=>b.addEventListener("click",async()=>{
   if(!confirm("Ambil key tersedia secara otomatis untuk produk dan varian pesanan ini, lalu kirim ke pelanggan? Key akan ditandai terpakai dan tidak bisa digunakan ulang."))return;
   const note=prompt("Catatan admin (opsional):")||null;
@@ -707,10 +707,6 @@ function renderStoreOrders(){
   try{await rpc("admin_complete_store_order_from_keys",{p_order_id:b.dataset.id,p_admin_note:note});await loadAll();notice("Key berhasil dialokasikan. Pesanan selesai dan key dapat dilihat pelanggan melalui Lacak Pesanan.","success");}
   catch(e){notice("Gagal mengirim key: "+e.message+" Pesanan tetap belum selesai dan key tidak dialokasikan jika stok kurang.","error");b.disabled=false;}
  }));
- // Automatically submit/poll ready PANZZ orders while the admin dashboard is open.
- storeOrders.filter(o=>o.status==="processing"&&isPanzzReady(o)).forEach(o=>{
-  if(!panzzAutoStarted.has(o.order_code)&&!panzzAutoBlocked.has(o.order_code)){panzzAutoStarted.add(o.order_code);void runPanzzOrder(o.order_code,"fulfill").finally(()=>panzzAutoStarted.delete(o.order_code));}
- });
 }
 function populateCheatKeyProducts(){
  const select=$("cheatKeyProduct");if(!select)return;
