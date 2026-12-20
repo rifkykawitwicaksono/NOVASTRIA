@@ -589,7 +589,7 @@ async function editProduct(id){
   const p=products.find(x=>x.id===id);if(!p)return;
   $("productId").value=p.id;$("productName").value=p.product;$("productVariant").value=p.variant;
   $("productPublic").value=p.public_price??"";$("productReseller").value=p.reseller_price??"";$("productSupplier").value=p.supplier_price??"";
-  $("productSort").value=p.sort_order??0;$("productStock").checked=p.in_stock;$("productActive").checked=p.is_active;$("productRecommended").checked=!!p.is_recommended;
+  $("productSort").value=p.sort_order??0;$("productStock").checked=p.in_stock;$("productActive").checked=p.is_active;$("productRecommended").checked=products.some(x=>x.product===p.product&&!!x.is_recommended);
   $("productName").focus();try{await loadProductDetailsIntoForm(p.product);}catch(e){notice("Gagal memuat detail produk: "+e.message,"error");return;}window.scrollTo({top:0,behavior:"smooth"});
 }
 function resetProductForm(){$("productForm").reset();$("productId").value="";$("productSort").value=0;$("productStock").checked=true;$("productActive").checked=true;$("productRecommended").checked=false;$("productSupplier").value="";populateProductGameSelect();$("detailGame").value=storeGames[0]?.name||"Free Fire";$("detailPlatform").value="";$("detailOperationalStatus").value="unknown";$("detailFileUrl").value="";$("detailDescription").value="";$("detailInstructions").value="";$("detailRequirements").value="";$("detailWarranty").value="";$("detailAdditional").value="";$("productEditorTitle").textContent="Tambah Produk";$("productDetailNotice").textContent="Form siap untuk produk baru.";}
@@ -603,7 +603,7 @@ async function saveProduct(e){
   try{
     const productName=val("productName");
     const savedProductId=await rpc("admin_save_product",{p_id:id,p_product:productName,p_variant:val("productVariant"),p_public_price:pub,p_reseller_price:res,p_in_stock:$("productStock").checked,p_is_active:$("productActive").checked,p_sort_order:Number(val("productSort")||0)});
-    const recommendationUpdate=await db.from("store_products").update({is_recommended:$("productRecommended").checked}).eq("id",savedProductId);
+    const recommendationUpdate=await db.from("store_products").update({is_recommended:$("productRecommended").checked}).eq("product",productName);
     if(recommendationUpdate.error)throw recommendationUpdate.error;
     const supplierCost=val("productSupplier")===""?null:Number(val("productSupplier"));
     if(supplierCost!==null&&(!Number.isSafeInteger(supplierCost)||supplierCost<0))throw new Error("Modal supplier harus berupa angka bulat nol atau lebih.");
