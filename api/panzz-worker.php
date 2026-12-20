@@ -261,8 +261,54 @@ try {
     }
 
     $orders = supaRows(supa($cfg,
-        'store_orders?status=eq.processing&select=id,order_code,product,variant,quantity,status,delivery_code&order=created_at.asc&limit=100
+        'store_orders?status=eq.processing&select=id,order_code,product,variant,quantity,status,delivery_code&order=created_at.asc&limit=100'
     ), 'Ambil daftar pesanan');
+
+    // Read-only safety check. This branch never contacts PANZZ and never writes to Supabase.
+    $dryRun = in_array('--dry-run', $argv ?? [], true);
+    if ($dryRun) {
+        $checked = 0;
+        foreach ($orders as $order) {
+            $code = strtoupper(trim((string)($order['order_code'] ?? '')));
+            if (!preg_match('/^RKW-[0-9]{7}$/', $code) || !empty($order['delivery_code'])) continue;
+            if (in_array($code, HELD_ORDER_CODES, true)) {
+                logLine('[DRY-RUN] ' . $code . ' dilewati: masih ditahan untuk persetujuan manual.');
+                continue;
+            }
+            $products = supaRows(supa($cfg,
+                'store_products?product=eq.' . rawurlencode((string)$order['product']) .
+                '&variant=eq.' . rawurlencode((string)$order['variant']) .
+                '&select=id&limit=3'
+            ), 'Tes baca produk toko');
+            if (count($products) !== 1) {
+                logLine('[DRY-RUN] ' . $code . ' perlu pemeriksaan: produk toko tidak ditemukan atau ganda.');
+                $checked++;
+                continue;
+            }
+            $mappings = supaRows(supa($cfg,
+                'store_product_supplier_data?store_product_id=eq.' . rawurlencode((string)$products[0]['id']) .
+                '&supplier_code=eq.PANZZ&select=supplier_variant_id,supplier_stock,supplier_status&limit=3'
+            ), 'Tes baca pemetaan PANZZ');
+            if (count($mappings) !== 1) {
+                logLine('[DRY-RUN] ' . $code . ' perlu pemeriksaan: pemetaan PANZZ tidak ditemukan atau ganda.');
+            } else {
+                $map = $mappings[0];
+                $variantId = trim((string)($map['supplier_variant_id'] ?? ''));
+                $stock = trim((string)($map['supplier_stock'] ?? ''));
+                $supplierStatus = strtolower(trim((string)($map['supplier_status'] ?? '')));
+                $valid = $variantId !== '' && ctype_digit($variantId)
+                    && $stock !== '' && ctype_digit($stock) && (int)$stock > 0
+                    && in_array($supplierStatus, ['active', 'available', 'online'], true);
+                logLine('[DRY-RUN] ' . $code . ($valid ? ' lolos pemeriksaan produk dan pemetaan.' : ' perlu pemeriksaan: ID varian, stok, atau status supplier tidak valid.'));
+            }
+            $checked++;
+        }
+        logLine('[DRY-RUN] Selesai. ' . $checked . ' pesanan diperiksa dari ' . count($orders) . ' kandidat. Tidak ada pesanan dikirim dan tidak ada data diubah.');
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        exit(0);
+    }
+
     $processed = 0;
     foreach ($orders as $order) {
         if ($processed >= MAX_ORDERS_PER_RUN) break;
