@@ -245,6 +245,106 @@ function processOrder(array $cfg, array $order): string {
     return 'masih diproses supplier';
 }
 
+
+/**
+ * Refresh supplier availability by immutable PANZZ product/variant IDs.
+ * Never changes supplier/reseller/public prices or store_products.is_active.
+ * Missing variants and failed API responses are ignored safely.
+ */
+function syncPanzzAvailability(array $cfg): array {
+    $response = panzz($cfg, 'products');
+    if ($response['status'] < 200 || $response['status'] >= 300 || (($response['data']['success'] ?? true) === false)) {
+        throw new RuntimeException('Gagal mengambil katalog status PANZZ (HTTP ' . $response['status'] . ').');
+    }
+    $envelope = $response['data'];
+    $items = is_array($envelope['data'] ?? null) ? $envelope['data'] :
+        (is_array($envelope['products'] ?? null) ? $envelope['products'] :
+        (is_array($envelope['data']['products'] ?? null) ? $envelope['data']['products'] : []));
+    if (!$items) throw new RuntimeException('Respons katalog PANZZ kosong/tidak dikenali; status toko tidak diubah.');
+
+    $supplierRows = supaRows(supa($cfg,
+        'store_product_supplier_data?supplier_code=eq.PANZZ&select=store_product_id,supplier_product_id,supplier_variant_id,supplier_stock,supplier_status&limit=1000'
+    ), 'Ambil pemetaan status PANZZ');
+    $storeRows = supaRows(supa($cfg,
+        'store_products?select=id,in_stock&limit=1000'
+    ), 'Ambil status produk toko');
+
+    $storeById = [];
+    foreach ($storeRows as $storeRow) $storeById[(string)$storeRow['id']] = $storeRow;
+    $supplierById = [];
+    foreach ($supplierRows as $supplierRow) {
+        $key = (string)$supplierRow['supplier_product_id'] . '::' . (string)$supplierRow['supplier_variant_id'];
+        $supplierById[$key] = $supplierRow;
+    }
+
+    $seen = [];
+    foreach ($items as $product) {
+        if (!is_array($product)) continue;
+        $productId = trim((string)($product['id'] ?? $product['product_id'] ?? $product['productId'] ?? ''));
+        if ($productId === '') continue;
+        $variants = (isset($product['variants']) && is_array($product['variants']) && count($product['variants']))
+            ? $product['variants']
+            : [[
+                'id' => $product['variant_id'] ?? $product['variantId'] ?? $productId,
+                'stock' => $product['stock'] ?? null,
+                'status' => $product['status'] ?? null,
+                'maintenance' => $product['maintenance'] ?? false
+            ]];
+
+        foreach ($variants as $variant) {
+            if (!is_array($variant)) continue;
+            $variantId = trim((string)($variant['id'] ?? $variant['variant_id'] ?? $variant['variantId'] ?? ''));
+            if ($variantId === '') continue;
+            $key = $productId . '::' . $variantId;
+            $mapping = $supplierById[$key] ?? null;
+            if (!$mapping) continue;
+            $seen[$key] = true;
+
+            $maintenance = ($variant['maintenance'] ?? false) === true
+                || ($product['maintenance'] ?? false) === true
+                || strtolower(trim((string)($variant['maintenance'] ?? $product['maintenance'] ?? ''))) === 'true';
+            $status = strtolower(trim((string)($variant['status'] ?? $product['status'] ?? 'available')));
+            if ($maintenance) $status = 'maintenance';
+
+            $rawStock = $variant['stock'] ?? $product['stock'] ?? null;
+            $stock = ($rawStock === null || $rawStock === '') ? null : trim((string)$rawStock);
+            if ($stock !== null && !preg_match('/^\d+$/', $stock)) $stock = null;
+
+            $patchSupplier = [];
+            if ((string)($mapping['supplier_status'] ?? '') !== $status) $patchSupplier['supplier_status'] = $status;
+            if (($mapping['supplier_stock'] === null ? null : (string)$mapping['supplier_stock']) !== $stock) $patchSupplier['supplier_stock'] = $stock;
+            if ($patchSupplier) {
+                $patchSupplier['synced_at'] = date('c');
+                $patchSupplier['updated_at'] = date('c');
+                $update = supa($cfg,
+                    'store_product_supplier_data?store_product_id=eq.' . rawurlencode((string)$mapping['store_product_id']) . '&supplier_code=eq.PANZZ',
+                    'PATCH', $patchSupplier, 'return=minimal'
+                );
+                if ($update['status'] < 200 || $update['status'] >= 300) {
+                    throw new RuntimeException('Gagal memperbarui status pemetaan PANZZ.');
+                }
+            }
+
+            $desiredInStock = null;
+            if ($status === 'maintenance') $desiredInStock = false;
+            elseif ($stock !== null && in_array($status, ['active', 'available', 'online'], true)) $desiredInStock = ((int)$stock > 0);
+            $storeId = (string)$mapping['store_product_id'];
+            if ($desiredInStock !== null && isset($storeById[$storeId])
+                && (bool)$storeById[$storeId]['in_stock'] !== $desiredInStock) {
+                $update = supa($cfg,
+                    'store_products?id=eq.' . rawurlencode($storeId),
+                    'PATCH', ['in_stock' => $desiredInStock, 'updated_at' => date('c')], 'return=minimal'
+                );
+                if ($update['status'] < 200 || $update['status'] >= 300) {
+                    throw new RuntimeException('Gagal memperbarui ketersediaan produk toko.');
+                }
+                $storeById[$storeId]['in_stock'] = $desiredInStock;
+            }
+        }
+    }
+    return ['mapped' => count($seen), 'catalog_variants' => count($seen)];
+}
+
 try {
     $configPath = '/home/rymmbvlc/panzz-config.php';
     if (!is_file($configPath) || !is_readable($configPath)) throw new RuntimeException('Config PANZZ tidak ditemukan.');
@@ -258,6 +358,13 @@ try {
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
         logLine('Worker lain masih berjalan; eksekusi ini dilewati.');
         exit(0);
+    }
+
+    try {
+        $availability = syncPanzzAvailability($cfg);
+        logLine('Status PANZZ disinkronkan: ' . $availability['mapped'] . ' varian terpetakan diperiksa. Harga dan status aktif admin tidak diubah.');
+    } catch (Throwable $availabilityError) {
+        logLine('Sinkronisasi status PANZZ gagal; data toko dipertahankan: ' . $availabilityError->getMessage());
     }
 
     $orders = supaRows(supa($cfg,
